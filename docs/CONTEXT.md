@@ -38,12 +38,13 @@ frontend/src/{api,components,context,hooks,lib,pages,theme,test}
    - `check_object_access(user, owner, write=False)`: for a single object. Not visible at all gives 404, visible but read-only gives 403.
 3. **Viewsets override `get_object()`**: missing and forbidden objects return the *same* `NotFound()`, so existence never leaks. `get_queryset()` is only for list endpoints. `create()` checks access *before* validating the body. The owner of a new object comes from the profile, never from a request field.
 4. **Every endpoint has tests** proving another user is denied. Data endpoints use the caregiver matrix in `apps/core/testing.py` (`prepare`, `matrix`): six link states (no link, pending, declined, revoked, active view, active edit) against each action, with the expected status codes.
-5. **Errors have one shape**: `{"error": {"code", "message", "fields"?}}` (`apps/core/exceptions.py`). Anonymous requests get 401. Conflicts use the `Conflict` exception (409) with a code such as `already_logged`.
-6. **Pagination**: `DefaultPagination` (page_size 20, `page_size` up to 100). Small nested lists are plain arrays.
-7. **Times**: store UTC; each user has an IANA `timezone`. Use `apps/core/timeutils.py` (`owner_zone`, `local_midnight`, `parse_date_param`). Date filters (`from`, `to`) are inclusive local dates in the **data owner's** timezone, not the caller's. API datetimes must carry an offset (naive ones are rejected).
-8. **Tests freeze time through a seam**: `scheduling.current_time()` (medications, reminders) and `appointments.services.current_time()`. Always call them as `module.current_time()` so monkeypatching works.
-9. **Fixtures** (in `backend/conftest.py`): `make_user`, `alex` (caregiver), `mum` (recipient), `stranger`, `make_link`, `client_for(user)`, `make_medication`, `make_schedule`, `make_dose_log`. App-specific ones live in each app's `tests/conftest.py`.
-10. Check before every commit: `pytest`, `ruff format .`, `ruff check .`, `mypy .` (from `backend/`).
+5. **New endpoint** Add a row to `apps/core/tests/audit_table.py` and to `CASES` in `test_authorization_audit.py`. `test_endpoint_inventory.py` fails if a real route is missing from the table.
+6. **Errors have one shape**: `{"error": {"code", "message", "fields"?}}` (`apps/core/exceptions.py`). Anonymous requests get 401. Conflicts use the `Conflict` exception (409) with a code such as `already_logged`.
+7. **Pagination**: `DefaultPagination` (page_size 20, `page_size` up to 100). Small nested lists are plain arrays.
+8. **Times**: store UTC; each user has an IANA `timezone`. Use `apps/core/timeutils.py` (`owner_zone`, `local_midnight`, `parse_date_param`). Date filters (`from`, `to`) are inclusive local dates in the **data owner's** timezone, not the caller's. API datetimes must carry an offset (naive ones are rejected).
+9. **Tests freeze time through a seam**: `scheduling.current_time()` (medications, reminders) and `appointments.services.current_time()`. Always call them as `module.current_time()` so monkeypatching works.
+10. **Fixtures** (in `backend/conftest.py`): `make_user`, `alex` (caregiver), `mum` (recipient), `stranger`, `make_link`, `client_for(user)`, `make_medication`, `make_schedule`, `make_dose_log`. App-specific ones live in each app's `tests/conftest.py`.
+11. Check before every commit: `pytest`, `ruff format .`, `ruff check .`, `mypy .` (from `backend/`).
 
 ## Domain rules worth knowing
 - **Doses are calculated, not stored.** `scheduling.due_doses_for_date(owner, local_date)` derives them from `Schedule` rows (`time_of_day` is the owner's local wall-clock time; weekdays Monday=0). A `DoseLog` row exists only once a dose is taken, skipped, or marked missed. Unique per (schedule, scheduled_for).
