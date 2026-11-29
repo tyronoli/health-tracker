@@ -19,7 +19,7 @@ type Props = {
 
 function CheckIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3 w-3 fill-none stroke-current stroke-[3]">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3 w-3 fill-none stroke-current stroke-3">
       <path d="M5 12l5 5 9-10" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
