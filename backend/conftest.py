@@ -102,3 +102,21 @@ def make_dose_log(db):
         )
 
     return _make
+
+
+@pytest.fixture
+def make_appointment(db):
+    def _make(owner, **overrides):
+        from datetime import UTC, datetime
+
+        from apps.appointments.models import Appointment
+
+        data = {
+            "title": "Check-up",
+            "type": "checkup",
+            "starts_at": datetime(2026, 11, 26, 2, 0, tzinfo=UTC),
+        }
+        data.update(overrides)
+        return Appointment.objects.create(owner=owner, **data)
+
+    return _make

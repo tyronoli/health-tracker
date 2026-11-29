@@ -5,6 +5,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from apps.accounts.models import User
 from apps.core.exceptions import Conflict
 
+from . import emails
 from .models import CareLink
 
 _RANK = {"view": 0, "edit": 1}
@@ -31,9 +32,14 @@ def invite(caregiver: User, email: str, permission: str) -> None:
         return  # no account: do nothing, and look exactly the same to the caller
     try:
         with transaction.atomic():
-            CareLink.objects.create(caregiver=caregiver, recipient=recipient, permission=permission)
+            link = CareLink.objects.create(
+                caregiver=caregiver, recipient=recipient, permission=permission
+            )
     except IntegrityError:
         raise Conflict("A link with this person already exists.", code="link_exists") from None
+
+    # After the link is saved. This never raises, so the response cannot change.
+    emails.send_invitation(link)
 
 
 def accept_invite(link: CareLink, user: User, permission: str | None = None) -> CareLink:

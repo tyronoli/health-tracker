@@ -123,12 +123,36 @@ Backend tasks hold only backend items. Each one points to the frontend task (V1-
 - [x] Celery + django-celery-beat configured; worker and beat run locally
 - [x] `NotificationSettings` model and endpoints (email on/off, push on/off, appointment lead time, missed-dose grace period); the grace period becomes per-user instead of the global setting
 - [x] Task: find doses due now (per user timezone) and send an email reminder; idempotent via `reminder_sent_at`
-- [ ] Task: appointment reminder (e.g. 24 hours before)
-- [ ] Task: low-supply email alert, sent when `low_supply_alert_raised_at` is set and not yet emailed
-- [ ] Email: care-link invitation
-- [ ] Task: mark missed doses (replace the management command)
+- [x] Task: mark missed doses (`reminders.tasks.mark_missed_doses`, in beat every 5 min). Keep the management command for manual use.
+- [ ] Model `AppointmentReminder` (appointment, starts_at, email_sent_at), unique per (appointment, starts_at). Recording `starts_at` means a rescheduled appointment gets a fresh reminder automatically.
+- [ ] `services.send_appointment_reminders(now)`:
+  - Due when `starts_at - lead <= now < starts_at`, where `lead` is the owner's `appointment_reminder_minutes`, and `status == scheduled`.
+  - An appointment created inside the lead window is still reminded once, as long as it hasn't started.
+  - Respects `email_enabled`. Goes to the owner only (NOTIF-7). Never to a caregiver.
+  - Email shows the time in the owner's timezone, plus provider, location and the `preparation` text as written by the user. Same "not medical advice" footer.
+  - One email per owner per run if several are due.
+- [ ] Model `LowSupplyAlert` (medication, raised_at, email_sent_at), unique per (medication, raised_at). One row per downward crossing, matching `low_supply_alert_raised_at`.
+- [ ] `services.send_low_supply_alerts(now)`:
+  - Candidates are active medications whose `low_supply_alert_raised_at` is set and has no sent row for that exact `raised_at`.
+  - Refilling clears the marker, and a later crossing has a new `raised_at`, so it emails again (one email per crossing).
+  - Email says pills left and `refills.days_supply_left` when known. Respects `email_enabled`.
+- [ ] Email on care-link invitation: sent from `care.services.invite` only when the account exists, after the link is created. The API response stays identical for unknown emails.
+  - Failure to send must not break or change the response (log the user id, move on).
+  - Respects the recipient's `email_enabled`.
+  - Body names the caregiver and requested permission, links to `{SITE_URL}/care`.
+- [ ] Celery tasks `send_appointment_reminders`, `send_low_supply_alerts`; add to `CELERY_BEAT_SCHEDULE` (60 s and 300 s). Invitation mail is sent directly, not through beat.
+- [ ] Register the new models in `reminders/admin.py`. Run `makemigrations reminders`.
+- [ ] Tests (add to `apps/reminders/tests/`, plus one in `care/tests/`):
+  - appointment: sent once at the lead time; not before; never after start; not for cancelled or completed; not sent twice across runs; owner's timezone in the body; `email_enabled` off sends nothing and claims nothing; caregiver gets nothing; a failed send is retried; moving `starts_at` triggers a new reminder; custom lead time is respected; created inside the window sends once.
+  - low supply: one email per crossing; refill then drop again emails again; inactive medication ignored; cleared marker ignored; failed send retried; only the owner is emailed.
+  - invitation: known email sends one mail; unknown email sends none and the response is byte-identical; mail failure still returns 201; `email_enabled` off sends none.
+  - `test_every_scheduled_task_really_exists` still passes with the new entries.
+- [ ] Update `docs/API.md` / `docs/CONTEXT.md` (new models, the "marker row per thing sent" rule, the invitation email behaviour).
+- **Done when:** an appointment inside its lead time produces exactly one email, a medication crossing its threshold produces exactly one email until refilled and crossed again, and inviting an existing account sends one email while the API response is unchanged. `pytest`, `ruff format .`, `ruff check .` and `mypy .` all pass.
+
+## V1-7c. Web Push and PWA (after V1-7b)
 - [ ] Web Push: service worker, VAPID keys, `PushSubscription` model, subscribe endpoint, `pywebpush` sender
-- [ ] PWA manifest and install flow (note: iPhone push only works when installed to the home screen)
+- [ ] PWA manifest and install flow (iPhone push only works when installed to the home screen)
 - [ ] Tests: reminder fires once, not twice, around timezone and daylight-saving changes
 - UI for this task: see V1-F6
 - **Done when:** a dose scheduled 2 minutes from now produces exactly one email and one push notification.
