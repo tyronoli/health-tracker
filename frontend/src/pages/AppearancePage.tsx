@@ -42,8 +42,8 @@ export default function AppearancePage() {
   return (
     <div>
       <div className="flex items-center gap-3">
-        <Link
-          to="/"
+                <Link
+          to="/settings"
           aria-label="Back"
           className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink"
         >
