@@ -2,6 +2,8 @@ import re
 
 from django.urls import URLResolver, get_resolver
 
+from apps.core.views import api_not_found
+
 from .audit_table import ENDPOINTS
 
 
@@ -37,6 +39,8 @@ def _methods(callback):
 def _real_endpoints():
     found = set()
     for route, callback in _walk(get_resolver().url_patterns):
+        if callback is api_not_found:  # the catch-all is not an endpoint
+            continue
         if route.startswith("api/"):
             for method in _methods(callback):
                 found.add((method, "/" + _normalise(route)))
