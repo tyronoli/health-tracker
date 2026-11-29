@@ -13,6 +13,7 @@ import HistoryPage from './pages/HistoryPage'
 import AppointmentDetailPage from './pages/AppointmentDetailPage'
 import NewAppointmentPage from './pages/NewAppointmentPage'
 import AppointmentsPage from './pages/AppointmentsPage'
+import SettingsPage from './pages/SettingsPage'
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="appointments/:id" element={<AppointmentDetailPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="care" element={<CarePage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/appearance" element={<AppearancePage />} />
         </Route>
       </Route>

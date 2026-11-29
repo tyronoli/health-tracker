@@ -105,7 +105,7 @@ Backend tasks hold only backend items. Each one points to the frontend task (V1-
 - **Done when:** appointments show at the right local time for the viewed profile.
 
 ### V1-F6. Settings and notifications UI (after V1-7)
-- [ ] Notification settings, push permission and subscription flow, PWA install prompt
+- [x] Notification settings, push permission and subscription flow, PWA install prompt
 - **Done when:** you can turn email and push on or off and receive a test notification.
 
 ---

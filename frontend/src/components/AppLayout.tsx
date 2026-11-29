@@ -18,8 +18,8 @@ export default function AppLayout() {
               Log out
             </Button>
             <Link
-              to="/settings/appearance"
-              aria-label="Appearance settings"
+              to="/settings"
+              aria-label="Settings"
               className="flex h-11 w-11 items-center justify-center rounded-full bg-accent font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {initial}

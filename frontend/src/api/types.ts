@@ -1,15 +1,15 @@
 export type User = {
-    id: number
-    email: string
-    display_name: string
-    timezone: string
+  id: number
+  email: string
+  display_name: string
+  timezone: string
 }
 
 export type RegisterInput = {
-    email: string
-    password: string
-    display_name: string
-    timezone: string
+  email: string
+  password: string
+  display_name: string
+  timezone: string
 }
 
 export type Profile = {
@@ -135,4 +135,11 @@ export type AppointmentInput = {
   preparation: string
   notes: string
   status?: AppointmentStatus
+}
+
+export type NotificationSettings = {
+  email_enabled: boolean
+  push_enabled: boolean
+  appointment_reminder_minutes: number
+  missed_dose_grace_minutes: number
 }
