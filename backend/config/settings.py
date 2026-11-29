@@ -108,6 +108,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.reminders.tasks.send_dose_reminders",
         "schedule": 60.0,  # seconds
     },
+    "send-appointment-reminders": {
+        "task": "apps.reminders.tasks.send_appointment_reminders",
+        "schedule": 60.0,
+    },
+    "send-low-supply-alerts": {
+        "task": "apps.reminders.tasks.send_low_supply_alerts",
+        "schedule": 300.0,
+    },
     "mark-missed-doses": {
         "task": "apps.reminders.tasks.mark_missed_doses",
         "schedule": 300.0,
