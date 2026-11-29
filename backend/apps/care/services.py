@@ -21,6 +21,16 @@ def _require_status(link: CareLink, *allowed: str) -> None:
         raise Conflict(f"This link is {link.status}.", code="invalid_state")
 
 
+def _lock(link: CareLink) -> CareLink:
+    """Re-read the link and lock its row until the surrounding transaction ends.
+
+    Call it inside `transaction.atomic()`. Another request that wants this row waits, then
+    sees the new state. The copy the view loaded earlier may be stale, so always check
+    the status on the copy this returns.
+    """
+    return CareLink.objects.select_for_update().get(pk=link.pk)
+
+
 def invite(caregiver: User, email: str, permission: str) -> None:
     """Create a pending link if the email has an account. Silent otherwise."""
     email = email.strip().lower()
@@ -43,41 +53,49 @@ def invite(caregiver: User, email: str, permission: str) -> None:
 
 
 def accept_invite(link: CareLink, user: User, permission: str | None = None) -> CareLink:
-    _require_recipient(link, user)
-    _require_status(link, CareLink.Status.PENDING)
-    if permission is not None:
-        if _RANK[permission] > _RANK[link.permission]:
-            raise ValidationError(
-                {"permission": ["You cannot grant more access than was requested."]}
-            )
-        link.permission = permission
-    link.status = CareLink.Status.ACTIVE
-    link.responded_at = timezone.now()
-    link.save(update_fields=["permission", "status", "responded_at"])
+    _require_recipient(link, user)  # the recipient never changes, so a stale copy is fine here
+    with transaction.atomic():
+        link = _lock(link)
+        _require_status(link, CareLink.Status.PENDING)
+        if permission is not None:
+            if _RANK[permission] > _RANK[link.permission]:
+                raise ValidationError(
+                    {"permission": ["You cannot grant more access than was requested."]}
+                )
+            link.permission = permission
+        link.status = CareLink.Status.ACTIVE
+        link.responded_at = timezone.now()
+        link.save(update_fields=["permission", "status", "responded_at"])
     return link
 
 
 def decline_invite(link: CareLink, user: User) -> CareLink:
     _require_recipient(link, user)
-    _require_status(link, CareLink.Status.PENDING)
-    link.status = CareLink.Status.DECLINED
-    link.responded_at = timezone.now()
-    link.save(update_fields=["status", "responded_at"])
+    with transaction.atomic():
+        link = _lock(link)
+        _require_status(link, CareLink.Status.PENDING)
+        link.status = CareLink.Status.DECLINED
+        link.responded_at = timezone.now()
+        link.save(update_fields=["status", "responded_at"])
     return link
 
 
 def revoke(link: CareLink, user: User) -> CareLink:
     if user.pk not in (link.caregiver_id, link.recipient_id):
         raise PermissionDenied("You are not part of this link.")
-    _require_status(link, CareLink.Status.PENDING, CareLink.Status.ACTIVE)
-    link.status = CareLink.Status.REVOKED
-    link.save(update_fields=["status"])
+    with transaction.atomic():
+        link = _lock(link)
+        _require_status(link, CareLink.Status.PENDING, CareLink.Status.ACTIVE)
+        link.status = CareLink.Status.REVOKED
+        link.save(update_fields=["status"])
     return link
 
 
 def change_permission(link: CareLink, user: User, permission: str) -> CareLink:
     _require_recipient(link, user)
-    _require_status(link, CareLink.Status.ACTIVE)
-    link.permission = permission
-    link.save(update_fields=["permission"])
+    with transaction.atomic():
+        link = _lock(link)
+        _require_status(link, CareLink.Status.ACTIVE)
+        link.permission = permission
+        link.save(update_fields=["permission"])
     return link
