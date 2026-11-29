@@ -120,12 +120,29 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.reminders.tasks.mark_missed_doses",
         "schedule": 300.0,
     },
+    "send-dose-push": {
+        "task": "apps.reminders.tasks.send_dose_push",
+        "schedule": 60.0,
+    },
+    "send-appointment-push": {
+        "task": "apps.reminders.tasks.send_appointment_push",
+        "schedule": 60.0,
+    },
+    "send-low-supply-push": {
+        "task": "apps.reminders.tasks.send_low_supply_push",
+        "schedule": 300.0,
+    },
 }
 
 # --- Email (printed in the terminal during development) ---
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Health Tracker <noreply@localhost>")
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:5173")
+
+# --- Web Push (generate keys with scripts/generate_vapid_keys.py) ---
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@localhost")
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases

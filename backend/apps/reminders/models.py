@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -6,6 +7,7 @@ class DoseReminder(models.Model):
 
     Doses are calculated from schedules and have no row of their own until they are
     logged, so the dose's identity (schedule + exact time) is what we record here.
+    Email and push each have their own marker, so they are claimed and retried separately.
     """
 
     schedule = models.ForeignKey(
@@ -13,6 +15,7 @@ class DoseReminder(models.Model):
     )
     scheduled_for = models.DateTimeField()
     email_sent_at = models.DateTimeField(null=True, blank=True)
+    push_sent_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -38,6 +41,7 @@ class AppointmentReminder(models.Model):
     )
     starts_at = models.DateTimeField()
     email_sent_at = models.DateTimeField(null=True, blank=True)
+    push_sent_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -53,10 +57,10 @@ class AppointmentReminder(models.Model):
 
 
 class LowSupplyAlert(models.Model):
-    """Remembers that a low-supply email was sent for one downward crossing.
+    """Remembers that a low-supply alert was sent for one downward crossing.
 
     `raised_at` copies Medication.low_supply_alert_raised_at. A refill clears that
-    marker, and the next crossing gets a new value, so it earns a new email.
+    marker, and the next crossing gets a new value, so it earns a new alert.
     """
 
     medication = models.ForeignKey(
@@ -64,6 +68,7 @@ class LowSupplyAlert(models.Model):
     )
     raised_at = models.DateTimeField()
     email_sent_at = models.DateTimeField(null=True, blank=True)
+    push_sent_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -75,3 +80,26 @@ class LowSupplyAlert(models.Model):
 
     def __str__(self) -> str:
         return f"Low-supply alert for {self.medication_id} raised {self.raised_at:%Y-%m-%d %H:%M}"
+
+
+class PushSubscription(models.Model):
+    """One browser or device that agreed to receive push notifications.
+
+    `endpoint` is the browser's unique address at its push service. The two keys let us
+    encrypt messages for that browser only. They are secrets: never log or return them.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_subscriptions"
+    )
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    user_agent = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"Push subscription {self.pk} of user {self.user_id}"

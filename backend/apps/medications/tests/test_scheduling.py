@@ -8,8 +8,14 @@ from apps.medications import scheduling
 pytestmark = pytest.mark.django_db
 
 
-def utc(*args):
-    return datetime(*args, tzinfo=UTC)
+def utc(
+    year: int,
+    month: int,
+    day: int,
+    hour: int,
+    minute: int,
+) -> datetime:
+    return datetime(year, month, day, hour, minute, tzinfo=UTC)
 
 
 def instants(owner, day):

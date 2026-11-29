@@ -135,9 +135,12 @@ def send_dose_reminders(now: datetime) -> int:
 # ---------- appointment reminders (V1-7b) ----------
 
 
-def due_appointments(owner: User, now: datetime, lead: timedelta) -> list[Appointment]:
+def due_appointments(
+    owner: User, now: datetime, lead: timedelta, channel: str = "email_sent_at"
+) -> list[Appointment]:
     """Scheduled appointments that start within `lead` from now and have not been reminded.
 
+    `channel` is the marker column to check: "email_sent_at" or "push_sent_at".
     An appointment created inside the lead window is included straight away, as long as
     it has not started. "Not reminded" is judged per start time, so a moved appointment
     is due again.
@@ -155,7 +158,7 @@ def due_appointments(owner: User, now: datetime, lead: timedelta) -> list[Appoin
 
     already = set(
         AppointmentReminder.objects.filter(
-            appointment__in=candidates, email_sent_at__isnull=False
+            appointment__in=candidates, **{f"{channel}__isnull": False}
         ).values_list("appointment_id", "starts_at")
     )
     return [a for a in candidates if (a.pk, a.starts_at) not in already]
