@@ -4,3 +4,4 @@ psycopg[binary]>=3.2
 python-dotenv>=1.0
 celery[redis]>=5.4,<6
 django-celery-beat>=2.7
+pywebpush>=2.0
