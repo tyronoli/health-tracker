@@ -75,9 +75,23 @@ All errors from the API use one shape:
 | 405 | Method not allowed | `method_not_allowed` |
 | 409 | Conflict with current state | `already_logged`, `link_exists`, `invalid_state` |
 | 415 | Not JSON | `unsupported_media_type` |
+| 429 | Too many requests (see `Retry-After` header) | `rate_limited` |
 | 500 | Unexpected server error (fixed message, no details) | `server_error` |
 
-Unknown `/api/` URLs return `404 not_found`. Known gap (V1-8): there is no rate limiting yet, so `429 rate_limited` is never returned.
+Unknown `/api/` URLs return `404 not_found`.
+
+---
+
+### 1.6 Rate limits
+Over the limit, the API returns `429 rate_limited` with a `Retry-After` header (seconds). The message says how long to wait.
+
+| Endpoint | Limit | Counted per |
+|---|---|---|
+| `POST /api/auth/login/` | 5 per minute | client IP, and separately the email in the body (case and spaces ignored) |
+| `POST /api/auth/register/` | 5 per minute | client IP |
+| `POST /api/care-links/` (invite) | 10 per hour | logged-in user |
+
+All other endpoints are not limited. Password reset (planned) will get the same limits as login.
 
 ---
 
@@ -513,7 +527,7 @@ Other rules:
 |---|---|
 | `GET /api/health/` health check | V1-8 |
 | `DELETE /api/auth/me/` (delete account), `POST /api/auth/password/change/`, password reset (`/api/auth/password/reset/` and `/confirm/`), `GET /api/export/` | V1-8 |
-| Rate limiting and `429 rate_limited` | V1-8 |
+| Rate limit for password reset (when it exists) | V1-8 |
 | Web push: `GET /api/push/vapid-public-key/`, `POST /api/push/subscriptions/`, `DELETE /api/push/subscriptions/{id}/`, `POST /api/push/test/` | V1-7c |
 | `GET /api/doses/adherence/` (parked), as-needed doses without a schedule (parked) | later |
 | Assistant endpoints (section 12) | V2 |

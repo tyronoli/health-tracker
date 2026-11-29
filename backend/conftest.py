@@ -120,3 +120,11 @@ def make_appointment(db):
         return Appointment.objects.create(owner=owner, **data)
 
     return _make
+
+
+@pytest.fixture(autouse=True)
+def clear_throttle_counters():
+    """Rate-limit counters live in the cache. Start every test with empty ones."""
+    from django.core.cache import cache
+
+    cache.clear()

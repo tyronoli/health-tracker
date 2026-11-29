@@ -1,3 +1,4 @@
+import math
 from typing import Any
 
 from rest_framework import exceptions
@@ -29,6 +30,12 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
         if code == "throttled":
             code = "rate_limited"
         message = str(exc.detail) if isinstance(exc, exceptions.APIException) else "Request failed."
+        if isinstance(exc, exceptions.Throttled):
+            wait = getattr(exc, "wait", None)  # seconds; the type stubs don't declare it
+            if wait:
+                message = f"Too many requests. Please wait {math.ceil(wait)} seconds and try again."
+            else:
+                message = "Too many requests. Please wait a moment and try again."
         error = {"code": code, "message": message}
 
     response.data = {"error": error}
