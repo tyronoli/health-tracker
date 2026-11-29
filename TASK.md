@@ -105,7 +105,7 @@ Backend tasks hold only backend items. Each one points to the frontend task (V1-
 - **Done when:** appointments show at the right local time for the viewed profile.
 
 ### V1-F6. Settings and notifications UI (after V1-7)
-- [x] Notification settings, push permission and subscription flow, PWA install prompt
+- [ ] Notification settings, push permission and subscription flow, PWA install prompt
 - **Done when:** you can turn email and push on or off and receive a test notification.
 
 ---
@@ -157,9 +157,9 @@ update, claim released if sending fails, logs contain user ids only.
 - **Done when:** an appointment inside its lead time produces exactly one email, a medication crossing its threshold produces exactly one email until refilled and crossed again, and inviting an existing account sends one email while the API response is unchanged. `pytest`, `ruff format .`, `ruff check .` and `mypy .` all pass.
 
 ## V1-7c. Web Push and PWA (after V1-7b)
-- [ ] Web Push: service worker, VAPID keys, `PushSubscription` model, subscribe endpoint, `pywebpush` sender
-- [ ] PWA manifest and install flow (iPhone push only works when installed to the home screen)
-- [ ] Tests: reminder fires once, not twice, around timezone and daylight-saving changes
+- [x] Web Push: service worker, VAPID keys, `PushSubscription` model, subscribe endpoint, `pywebpush` sender
+- [x] PWA manifest and install flow (iPhone push only works when installed to the home screen)
+- [x] Tests: reminder fires once, not twice, around timezone and daylight-saving changes
 - UI for this task: see V1-F6
 - **Done when:** a dose scheduled 2 minutes from now produces exactly one email and one push notification.
 

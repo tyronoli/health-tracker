@@ -26,7 +26,7 @@ backend/apps/accounts/     User (email login, timezone), NotificationSettings, a
 backend/apps/care/         CareLink (caregiver -> recipient), permission helpers, profiles endpoint
 backend/apps/medications/  Medication, Schedule, DoseLog; scheduling.py, doses.py, refills.py
 backend/apps/appointments/ Appointment
-backend/apps/reminders/    DoseReminder, services.py (emails), tasks.py (Celery)
+backend/apps/reminders/    DoseReminder, AppointmentReminder, LowSupplyAlert, PushSubscription; services.py (email), push.py + push_services.py (web push), tasks.py (Celery)
 frontend/src/{api,components,context,hooks,lib,pages,theme,test}
 ```
 
@@ -52,6 +52,9 @@ frontend/src/{api,components,context,hooks,lib,pages,theme,test}
 - Refills: taking a dose deducts `pills_per_dose` (never below 0) and stores `pills_used` on the log; undoing returns exactly that. `Medication.low_supply_alert_raised_at` is set on a downward crossing of the threshold and cleared when back above (`refills.next_alert_state`).
 - Medications are soft-deleted (`active=false`). Appointments are really deleted; "cancelled" is a status.
 - Reminders: `DoseReminder` (unique per dose) records that an email was sent. Sending first claims the row with an atomic update, so two workers never both send. Failures release the claim. Logs contain user ids only, never emails or medication names.
+- Reminders and alerts: one marker row per thing sent (`DoseReminder`, `AppointmentReminder`, `LowSupplyAlert`). Email and push each have their own column (`email_sent_at`, `push_sent_at`), so they are claimed and retried independently, and a push-only or email-only user works. Sending first claims the row with an atomic update, so two workers never both send. Failures release the claim. Logs contain user ids only, never emails, endpoints, keys or medication names.
+- Web push: `push.send_to_user` sends to every device of one user and deletes subscriptions the push service reports gone (404 or 410). It does not check the on/off switch: `push_services` does. Subscription keys are secrets and are never returned by the API or shown in the admin. Tests never use the developer's real VAPID keys (an autouse fixture blanks them); use the `push_outbox` fixture to turn push on with a fake sender.
+- `public/sw.js` is push-only and caches nothing, so the app never shows stale doses.
 
 ## Frontend rules
 1. All HTTP goes through `src/api/client.ts` (`api()`): CSRF header, JSON, and errors as `ApiError` (`status`, `code`, `message`, `fields`). Use `fieldError(error, 'name')` to show field errors under inputs.

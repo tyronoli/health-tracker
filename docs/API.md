@@ -1,6 +1,6 @@
 # API.md: Health Tracker REST API
 
-**Status:** v1.2, matches the backend as of V1-7a | **Last updated:** 2026-11-28
+**Status:** v1.3, matches the backend as of V1-7c | **Last updated:** 2026-11-29
 Base path: `/api/` | Format: JSON (UTF-8) | Version tags: **V1** core, **V2** assistant (planned)
 Related docs: `SRS.md`, `PRD.md`, `architecture.md`, `CONTEXT.md`
 
@@ -125,6 +125,12 @@ Known gaps (V1-8): unknown `/api/` routes and unhandled server errors return Dja
 | **Notifications** | | | |
 | 34 | GET | `/api/notification-settings/` | Get my settings |
 | 35 | PATCH | `/api/notification-settings/` | Update my settings |
+| **Push** | | | |
+| 36 | GET | `/api/push/vapid-public-key/` | Public key for subscribing |
+| 37 | GET | `/api/push/subscriptions/` | My subscribed devices (plain array) |
+| 38 | POST | `/api/push/subscriptions/` | Register this device |
+| 39 | DELETE | `/api/push/subscriptions/{id}/` | Remove a device |
+| 40 | POST | `/api/push/test/` | Send a test notification |
 
 Not built yet: see section 11.
 
@@ -421,7 +427,7 @@ Really deletes the row. `204`. To keep a record, set `status` to `cancelled` ins
 
 ---
 
-## 8. Notifications
+## 8a. Notifications
 
 ### GET `/api/notification-settings/`
 Always the current user's own settings. A user who never changed anything gets the defaults.
@@ -440,14 +446,38 @@ Settings are personal. A caregiver cannot see or change a recipient's settings.
 
 ---
 
+## 8b. Web push
+
+All endpoints are personal. A caregiver never reaches a recipient's devices (`404`).
+
+### GET `/api/push/vapid-public-key/`
+`200 {"public_key": "..."}`. `503 push_not_configured` when the server has no VAPID keys.
+
+### GET `/api/push/subscriptions/`
+Plain array of my devices: `{ "id", "endpoint", "user_agent", "created_at" }`. The keys are never returned.
+
+### POST `/api/push/subscriptions/`
+Body is what the browser's `subscription.toJSON()` gives: `{ "endpoint": "https://...", "keys": { "p256dh": "...", "auth": "..." } }`. Extra fields are ignored. `201` for a new device, `200` when the endpoint already exists (keys are updated). If someone else logs in on the same browser, the device moves to them. `400` for a non-https endpoint or missing keys.
+
+### DELETE `/api/push/subscriptions/{id}/`
+`204`. `404` for a missing id or someone else's device (identical answers).
+
+### POST `/api/push/test/`
+Sends a test notification to all my devices, even if the push switch is off. `200 {"sent": 2}`. `409 no_subscription` if no device could be reached. `503 push_not_configured` without server keys.
+
+---
+
 ## 9. Background jobs (no HTTP)
 
 Celery beat runs these. They have no endpoints.
 
 | Task | Every | What it does |
 |---|---|---|
-| `reminders.tasks.send_dose_reminders` | 60 s | Emails each owner whose dose time passed within the last 30 minutes and is not logged. One email per owner per run, at most once per dose (`DoseReminder` row, claimed atomically, released if sending fails). Respects `email_enabled`. Goes to the owner only. |
-| `reminders.tasks.mark_missed_doses` | 300 s | Writes `missed` logs for unlogged doses past the owner's grace period (looks back 3 days). Safe to repeat. Also available as `python manage.py mark_missed_doses [--lookback-days N]`. |
+| `reminders.tasks.send_appointment_reminders` | 60 s | Emails the owner about appointments starting within their lead time. Once per start time (`AppointmentReminder.email_sent_at`). |
+| `reminders.tasks.send_low_supply_alerts` | 300 s | Emails the owner once per downward crossing of a refill threshold (`LowSupplyAlert.email_sent_at`). |
+| `reminders.tasks.send_dose_push` | 60 s | Web push for due doses. Own marker (`push_sent_at`), independent of email. Respects `push_enabled`. |
+| `reminders.tasks.send_appointment_push` | 60 s | Web push for upcoming appointments. |
+| `reminders.tasks.send_low_supply_push` | 300 s | Web push once per low-supply crossing. |
 
 In development, emails print in the Celery worker terminal.
 
