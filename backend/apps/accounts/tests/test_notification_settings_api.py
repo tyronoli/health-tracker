@@ -66,3 +66,25 @@ def test_for_user_gives_defaults_without_saving_anything(alex):
     prefs = NotificationSettings.for_user(alex)
     assert (prefs.email_enabled, prefs.missed_dose_grace_minutes) == (True, 60)
     assert NotificationSettings.objects.count() == 0
+
+
+def test_a_caregiver_cannot_read_or_change_the_recipients_settings(
+    client_for, make_link, alex, mum
+):
+    make_link(alex, mum, status="active", permission="edit")
+    NotificationSettings.objects.create(user=mum, email_enabled=True, missed_dose_grace_minutes=90)
+    api = client_for(alex)
+
+    # ?profile= is ignored here: this endpoint is always about the caller.
+    body = api.get(URL, {"profile": mum.id}).json()
+    assert body["missed_dose_grace_minutes"] == 60  # alex's own default, not mum's 90
+
+    api.patch(
+        f"{URL}?profile={mum.id}",
+        {"email_enabled": False, "missed_dose_grace_minutes": 300},
+        format="json",
+    )
+
+    hers = NotificationSettings.objects.get(user=mum)
+    assert (hers.email_enabled, hers.missed_dose_grace_minutes) == (True, 90)
+    assert NotificationSettings.for_user(alex).missed_dose_grace_minutes == 300
