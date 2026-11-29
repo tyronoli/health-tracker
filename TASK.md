@@ -164,7 +164,7 @@ update, claim released if sending fails, logs contain user ids only.
 - **Done when:** a dose scheduled 2 minutes from now produces exactly one email and one push notification.
 
 ## V1-8. Hardening
-- [ ] Authorization audit: every endpoint has a test proving another user gets 403/404
+- [x] Authorization audit: every endpoint has a test proving another user gets 403/404
 - [ ] Rate limiting on login, register and invite endpoints
 - [ ] Concurrency: lock rows when care links change state (two simultaneous actions can't both win)
 - [ ] Account features: password change and reset by email, account deletion, data export

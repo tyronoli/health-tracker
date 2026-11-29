@@ -59,6 +59,16 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.DefaultPagination",
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    # Throttles are attached to single views (apps/core/throttling.py), not to everything.
+    "DEFAULT_THROTTLE_RATES": {
+        "login_ip": "5/min",
+        "login_email": "5/min",
+        "register_ip": "5/min",
+        "invite": "10/hour",
+    },
+    # How many reverse proxies sit in front of Django. 0 means "ignore X-Forwarded-For",
+    # which is the safe default. Behind one proxy in production, set NUM_PROXIES=1.
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
 }
 
 CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
@@ -133,6 +143,19 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 300.0,
     },
 }
+# --- Cache (the rate-limit counters live here) ---
+# The in-process cache is fine for one dev server. With several web workers each one
+# would count separately, so production should set USE_REDIS_CACHE=true.
+if os.environ.get("USE_REDIS_CACHE", "false").lower() == "true":
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "ht",
+        }
+    }
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 # --- Email (printed in the terminal during development) ---
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")

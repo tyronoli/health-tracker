@@ -45,6 +45,7 @@ frontend/src/{api,components,context,hooks,lib,pages,theme,test}
 9. **Tests freeze time through a seam**: `scheduling.current_time()` (medications, reminders) and `appointments.services.current_time()`. Always call them as `module.current_time()` so monkeypatching works.
 10. **Fixtures** (in `backend/conftest.py`): `make_user`, `alex` (caregiver), `mum` (recipient), `stranger`, `make_link`, `client_for(user)`, `make_medication`, `make_schedule`, `make_dose_log`. App-specific ones live in each app's `tests/conftest.py`.
 11. Check before every commit: `pytest`, `ruff format .`, `ruff check .`, `mypy .` (from `backend/`).
+12. **Rate limits** live in `apps/core/throttling.py` and are attached per view (`throttle_classes`, or `get_throttles` for one viewset action). Rates are in `settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]`. Counters are in Django's cache; `conftest.py` clears it before every test. Behind a reverse proxy set `NUM_PROXIES` (default 0 ignores `X-Forwarded-For`, so it cannot be forged), and set `USE_REDIS_CACHE=true` when running more than one web worker. A new sensitive endpoint (password reset, change password) gets its own throttle class and a test.
 
 ## Domain rules worth knowing
 - **Doses are calculated, not stored.** `scheduling.due_doses_for_date(owner, local_date)` derives them from `Schedule` rows (`time_of_day` is the owner's local wall-clock time; weekdays Monday=0). A `DoseLog` row exists only once a dose is taken, skipped, or marked missed. Unique per (schedule, scheduled_for).

@@ -6,9 +6,11 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.core.throttling import InviteThrottle
 
 from . import services
 from .models import CareLink
@@ -26,6 +28,12 @@ class CareLinkViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = CareLinkSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
     lookup_value_regex = "[0-9]+"
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        # Only sending an invite is limited. Listing, accepting and revoking are not.
+        if self.action == "create":
+            return [InviteThrottle()]
+        return []
 
     def get_queryset(self) -> QuerySet[CareLink]:
         user = cast(User, self.request.user)
