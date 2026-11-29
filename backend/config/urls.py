@@ -16,7 +16,9 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+
+from apps.core.views import api_not_found
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -25,4 +27,8 @@ urlpatterns = [
     path("api/", include("apps.medications.urls")),
     path("api/", include("apps.appointments.urls")),
     path("api/", include("apps.reminders.urls")),
+    re_path(r"^api/", api_not_found),
 ]
+
+# Django looks for this exact name. It runs when a view crashes and DEBUG is off.
+handler500 = "apps.core.views.server_error"

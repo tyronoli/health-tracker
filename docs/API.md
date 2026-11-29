@@ -75,8 +75,9 @@ All errors from the API use one shape:
 | 405 | Method not allowed | `method_not_allowed` |
 | 409 | Conflict with current state | `already_logged`, `link_exists`, `invalid_state` |
 | 415 | Not JSON | `unsupported_media_type` |
+| 500 | Unexpected server error (fixed message, no details) | `server_error` |
 
-Known gaps (V1-8): unknown `/api/` routes and unhandled server errors return Django's HTML pages, not this shape. There is no rate limiting yet, so `429 rate_limited` is never returned.
+Unknown `/api/` URLs return `404 not_found`. Known gap (V1-8): there is no rate limiting yet, so `429 rate_limited` is never returned.
 
 ---
 
@@ -513,7 +514,6 @@ Other rules:
 | `GET /api/health/` health check | V1-8 |
 | `DELETE /api/auth/me/` (delete account), `POST /api/auth/password/change/`, password reset (`/api/auth/password/reset/` and `/confirm/`), `GET /api/export/` | V1-8 |
 | Rate limiting and `429 rate_limited` | V1-8 |
-| JSON `404` and `500` for unknown `/api/` routes | V1-8 |
 | Web push: `GET /api/push/vapid-public-key/`, `POST /api/push/subscriptions/`, `DELETE /api/push/subscriptions/{id}/`, `POST /api/push/test/` | V1-7c |
 | `GET /api/doses/adherence/` (parked), as-needed doses without a schedule (parked) | later |
 | Assistant endpoints (section 12) | V2 |
