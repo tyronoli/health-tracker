@@ -239,3 +239,29 @@ describe('authentication screens', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('medical advice notice', () => {
+  it('is shown on the login page', async () => {
+    mockApi({ 'GET /api/auth/me/': NOT_LOGGED_IN })
+    renderApp('/login')
+    await screen.findByRole('heading', { name: /log in/i })
+    expect(screen.getByText(/tracker only/i)).toBeInTheDocument()
+  })
+
+  it('is shown on the register page', async () => {
+    mockApi({ 'GET /api/auth/me/': NOT_LOGGED_IN })
+    renderApp('/register')
+    await screen.findByRole('heading', { name: /create your account/i })
+    expect(screen.getByText(/tracker only/i)).toBeInTheDocument()
+  })
+
+  it('is shown on screens after login', async () => {
+    mockApi({
+      'GET /api/auth/me/': () => jsonResponse(200, USER),
+      ...LOGGED_IN_DAY,
+    })
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Today' })
+    expect(screen.getByText(/tracker only/i)).toBeInTheDocument()
+  })
+})

@@ -3,6 +3,7 @@ import { ProfileProvider } from '../context/ProfileProvider'
 import { useAuth } from '../context/auth-context'
 import Button from './Button'
 import TabBar from './TabBar'
+import MedicalNotice from './MedicalNotice'
 
 export default function AppLayout() {
   const { user, logout } = useAuth()
@@ -31,6 +32,7 @@ export default function AppLayout() {
         <ProfileProvider>
           <Outlet />
         </ProfileProvider>
+        <MedicalNotice className="mt-8" />
       </main>
       <TabBar />
     </div>
