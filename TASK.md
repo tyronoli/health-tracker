@@ -168,7 +168,7 @@ update, claim released if sending fails, logs contain user ids only.
 - [ ] Rate limiting on login, register and invite endpoints
 - [ ] Concurrency: lock rows when care links change state (two simultaneous actions can't both win)
 - [ ] Account features: password change and reset by email, account deletion, data export
-- [ ] Production-style settings: `DEBUG=false`, secure cookies, HTTPS-only, allowed hosts, CSRF trusted origins
+- [x] Production-style settings: `DEBUG=false`, secure cookies, HTTPS-only, allowed hosts, CSRF trusted origins
 - [ ] Consistent JSON errors, including unknown `/api/` routes; no stack traces to users
 - [ ] Seed command that creates FAKE demo users and data
 - [ ] Add a visible "tracker only, not medical advice" notice

@@ -128,3 +128,9 @@ def clear_throttle_counters():
     from django.core.cache import cache
 
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_https_redirect_in_tests(settings):
+    """Test requests are plain HTTP. Never let a production .env redirect them."""
+    settings.SECURE_SSL_REDIRECT = False
