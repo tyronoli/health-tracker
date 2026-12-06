@@ -90,6 +90,7 @@ Over the limit, the API returns `429 rate_limited` with a `Retry-After` header (
 | `POST /api/auth/login/` | 5 per minute | client IP, and separately the email in the body (case and spaces ignored) |
 | `POST /api/auth/register/` | 5 per minute | client IP |
 | `POST /api/care-links/` (invite) | 10 per hour | logged-in user |
+| `POST /api/auth/password/change/` | 5 per hour | logged-in user |
 
 All other endpoints are not limited. Password reset (planned) will get the same limits as login.
 
@@ -106,6 +107,7 @@ All other endpoints are not limited. Password reset (planned) will get the same 
 | 4 | POST | `/api/auth/logout/` | Log out |
 | 5 | GET | `/api/auth/me/` | Current user |
 | 6 | PATCH | `/api/auth/me/` | Update name, timezone |
+| 6a | POST | `/api/auth/password/change/` | Change my password |
 | **Care circle** | | | |
 | 7 | GET | `/api/profiles/` | Profiles I can open |
 | 8 | GET | `/api/care-links/` | My care links (paginated) |
@@ -184,6 +186,13 @@ Error `400 invalid_credentials` ("Invalid email or password.") for a wrong passw
 
 ### PATCH `/api/auth/me/`
 Body: any of `display_name`, `timezone`. `200` with the updated user. `email` and `id` are read only and silently ignored. `400` for an unknown timezone. `PUT` is not allowed.
+
+### POST `/api/auth/password/change/`
+```json
+{ "old_password": "...", "new_password": "..." }
+```
+`204`. Changes the logged-in user's own password. The current session stays logged in; all other sessions are logged out.
+Errors `400 validation_error`: wrong current password (`fields.old_password`), new password rejected by the validators or equal to the old one (`fields.new_password`, a list of messages). `429 rate_limited` after 5 attempts per hour.
 
 ---
 
@@ -526,7 +535,7 @@ Other rules:
 | Planned | Task |
 |---|---|
 | `GET /api/health/` health check | V1-8 |
-| `DELETE /api/auth/me/` (delete account), `POST /api/auth/password/change/`, password reset (`/api/auth/password/reset/` and `/confirm/`), `GET /api/export/` | V1-8 |
+| `DELETE /api/auth/me/` (delete account), password reset (`/api/auth/password/reset/` and `/confirm/`), `GET /api/export/` | V1-8 |
 | Rate limit for password reset (when it exists) | V1-8 |
 | Web push: `GET /api/push/vapid-public-key/`, `POST /api/push/subscriptions/`, `DELETE /api/push/subscriptions/{id}/`, `POST /api/push/test/` | V1-7c |
 | `GET /api/doses/adherence/` (parked), as-needed doses without a schedule (parked) | later |
