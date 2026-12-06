@@ -90,3 +90,27 @@ class NotificationSettingsSerializer(serializers.ModelSerializer):
             "appointment_reminder_minutes",
             "missed_dose_grace_minutes",
         ]
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    old_password = serializers.CharField(trim_whitespace=False)
+    new_password = serializers.CharField(trim_whitespace=False)
+
+    def validate_old_password(self, value: str) -> str:
+        user = self.context["request"].user
+        if not user.check_password(value):
+            raise serializers.ValidationError("Your current password is not correct.")
+        return value
+
+    def validate(self, attrs):
+        # Runs only when old_password was right, so a wrong one shows a single clear error.
+        user = self.context["request"].user
+        if attrs["new_password"] == attrs["old_password"]:
+            raise serializers.ValidationError(
+                {"new_password": ["The new password must be different from the current one."]}
+            )
+        try:
+            validate_password(attrs["new_password"], user)  # same rules as registration
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
+        return attrs

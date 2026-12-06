@@ -50,3 +50,9 @@ class InviteThrottle(UserRateThrottle):
     """One counter per logged-in user."""
 
     scope = "invite"
+
+
+class PasswordChangeThrottle(UserRateThrottle):
+    """One counter per logged-in user, so a hijacked session can't guess the old password."""
+
+    scope = "password_change"

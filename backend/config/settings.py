@@ -83,6 +83,7 @@ REST_FRAMEWORK = {
         "login_email": "5/min",
         "register_ip": "5/min",
         "invite": "10/hour",
+        "password_change": "5/hour",
     },
     # How many reverse proxies sit in front of Django. 0 means "ignore X-Forwarded-For",
     # which is the safe default. Behind one proxy in production, set NUM_PROXIES=1.

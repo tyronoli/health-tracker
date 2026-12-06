@@ -11,6 +11,7 @@ ENDPOINTS = [
     ("POST", "/api/auth/logout/"),
     ("GET", "/api/auth/me/"),
     ("PATCH", "/api/auth/me/"),
+    ("POST", "/api/auth/password/change/"),
     ("GET", "/api/notification-settings/"),
     ("PATCH", "/api/notification-settings/"),
     ("GET", "/api/profiles/"),
