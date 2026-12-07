@@ -34,6 +34,11 @@ export default function LoginPage() {
 
   return (
     <AuthCard title="Log in">
+      {location.state?.passwordReset === true && (
+        <p role="status" className="mb-4 rounded-xl bg-taken-bg px-3 py-2 text-sm text-taken-ink">
+          Password changed. Please log in with your new password.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError error={error} />
         <TextField
@@ -57,6 +62,11 @@ export default function LoginPage() {
         <Button type="submit" disabled={submitting} className="w-full">
           Log in
         </Button>
+        <p className="text-sm">
+          <Link to="/forgot-password" className="font-medium text-accent-ink underline">
+            Forgot your password?
+          </Link>
+        </p>
       </form>
       <p className="mt-4 text-sm text-slate-600">
         No account yet?{' '}

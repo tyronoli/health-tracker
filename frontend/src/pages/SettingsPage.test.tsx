@@ -351,3 +351,90 @@ describe('installing the app', () => {
     expect(await screen.findByText(/open the Share menu and choose Add to Home Screen/i)).toBeInTheDocument()
   })
 })
+
+describe('change password', () => {
+  const CHANGE = 'POST /api/auth/password/change/'
+
+  async function fill(user: ReturnType<typeof userEvent.setup>, oldPw: string, newPw: string) {
+    await user.type(await screen.findByLabelText('Current password'), oldPw)
+    await user.type(screen.getByLabelText('New password'), newPw)
+    await user.click(screen.getByRole('button', { name: 'Change password' }))
+  }
+
+  it('changes the password, confirms it and clears the fields', async () => {
+    let sent: unknown
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [CHANGE]: (init) => {
+        sent = JSON.parse(String(init?.body))
+        return jsonResponse(204)
+      },
+    })
+    renderSettings()
+
+    await fill(userEvent.setup(), 'Old-Passw0rd-fake', 'N3w-Passw0rd-fake')
+
+    expect(await screen.findByText(/password changed/i)).toBeInTheDocument()
+    expect(sent).toEqual({ old_password: 'Old-Passw0rd-fake', new_password: 'N3w-Passw0rd-fake' })
+    expect(screen.getByLabelText('Current password')).toHaveValue('')
+    expect(screen.getByLabelText('New password')).toHaveValue('')
+  })
+
+  it('shows a wrong current password under its field', async () => {
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [CHANGE]: () =>
+        jsonResponse(400, {
+          error: {
+            code: 'validation_error',
+            message: 'One or more fields are invalid.',
+            fields: { old_password: ['Your current password is not correct.'] },
+          },
+        }),
+    })
+    renderSettings()
+
+    await fill(userEvent.setup(), 'wrong', 'N3w-Passw0rd-fake')
+
+    expect(await screen.findByText('Your current password is not correct.')).toBeInTheDocument()
+    expect(screen.queryByText(/password changed/i)).not.toBeInTheDocument()
+  })
+
+  it('shows a weak new password under its field', async () => {
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [CHANGE]: () =>
+        jsonResponse(400, {
+          error: {
+            code: 'validation_error',
+            message: 'One or more fields are invalid.',
+            fields: { new_password: ['This password is too short.'] },
+          },
+        }),
+    })
+    renderSettings()
+
+    await fill(userEvent.setup(), 'Old-Passw0rd-fake', 'short')
+
+    expect(await screen.findByText('This password is too short.')).toBeInTheDocument()
+  })
+
+  it('shows the rate limit message', async () => {
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [CHANGE]: () =>
+        jsonResponse(429, {
+          error: { code: 'rate_limited', message: 'Too many requests. Please wait 600 seconds and try again.' },
+        }),
+    })
+    renderSettings()
+
+    await fill(userEvent.setup(), 'x', 'N3w-Passw0rd-fake')
+
+    expect(await screen.findByText(/wait 600 seconds/i)).toBeInTheDocument()
+  })
+})
