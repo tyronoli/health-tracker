@@ -265,3 +265,34 @@ describe('medical advice notice', () => {
     expect(screen.getByText(/tracker only/i)).toBeInTheDocument()
   })
 })
+
+describe('switching accounts', () => {
+  it("does not keep the previous account's selected profile", async () => {
+    localStorage.setItem('ht-profile', '1') // left over from the first account
+    const BOB = { id: 7, email: 'bob@example.com', display_name: 'Bob', timezone: 'UTC' }
+    const requested: string[] = []
+
+    mockApi({
+      'GET /api/auth/me/': NOT_LOGGED_IN,
+      'POST /api/auth/login/': () => jsonResponse(200, BOB),
+      'GET /api/profiles/': () =>
+        jsonResponse(200, [
+          { user_id: 7, display_name: 'Bob', relationship: 'self', permission: 'edit', timezone: 'UTC' },
+        ]),
+      'GET /api/doses/today/?profile=7': () => {
+        requested.push('7')
+        return jsonResponse(200, { date: '2026-11-22', timezone: 'UTC', doses: [] })
+      },
+    })
+
+    renderApp('/login')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/email/i), 'bob@example.com')
+    await user.type(screen.getByLabelText(/password/i), 'S3cret-pass')
+    await user.click(screen.getByRole('button', { name: /log in/i }))
+
+    expect(await screen.findByRole('heading', { name: 'Today' })).toBeInTheDocument()
+    expect(await screen.findByText('No doses scheduled today')).toBeInTheDocument()
+    expect(requested).toEqual(['7'])
+  })
+})

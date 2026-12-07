@@ -2,10 +2,23 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import * as authApi from '../api/auth'
 import type { RegisterInput, User } from '../api/types'
 import { AuthContext, type AuthContextValue } from './auth-context'
+import { useQueryClient } from '@tanstack/react-query'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready'>('loading')
+
+  const queryClient = useQueryClient()
+
+  // A different person must never see the previous person's cached data or selected profile.
+  const forgetPreviousUser = useCallback(() => {
+    queryClient.clear()
+    try {
+      localStorage.removeItem('ht-profile')
+    } catch {
+      // Storage can be blocked; nothing to clear then.
+    }
+  }, [queryClient])
 
   useEffect(() => {
     let cancelled = false
@@ -25,13 +38,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const login = useCallback(async (email: string, password: string) => {
-    setUser(await authApi.login(email, password))
-  }, [])
+    const login = useCallback(
+    async (email: string, password: string) => {
+      forgetPreviousUser()
+      setUser(await authApi.login(email, password))
+    },
+    [forgetPreviousUser],
+  )
 
-  const register = useCallback(async (input: RegisterInput) => {
-    setUser(await authApi.register(input))
-  }, [])
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      forgetPreviousUser()
+      setUser(await authApi.register(input))
+    },
+    [forgetPreviousUser],
+  )
 
   const logout = useCallback(async () => {
     try {
@@ -39,8 +60,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Already logged out, or offline: clear the local state either way.
     }
+    forgetPreviousUser()
     setUser(null)
-  }, [])
+  }, [forgetPreviousUser])
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, status, login, register, logout }),
