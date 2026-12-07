@@ -170,9 +170,9 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
 - [x] Concurrency: lock rows when care links change state (two simultaneous actions can't both win)
 - [ ] Account features:
   - [x] Password change (`POST /api/auth/password/change/`, throttled 5/hour, keeps the current session)
-  - [ ] Password reset by email (with its own throttle and the same-answer-for-unknown-email rule)
-  - [ ] Password form in Settings and the reset pages in the UI (build together with password reset)
-  - [ ] Data export
+  - [x] Password reset by email (with its own throttle and the same-answer-for-unknown-email rule)
+  - [x] Password form in Settings and the reset pages in the UI (build together with password reset)
+  - [x] Data export
   - [ ] Account deletion (needs cascade tests)
 - [x] Production-style settings: `DEBUG=false`, secure cookies, HTTPS-only, allowed hosts, CSRF trusted origins (all from the environment; `check --deploy` passes with only the two deliberate HSTS warnings)
 - [x] Consistent JSON errors, including unknown `/api/` routes; no stack traces to users (JSON 404 catch-all, JSON 500 handler)

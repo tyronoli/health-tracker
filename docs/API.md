@@ -93,6 +93,7 @@ Over the limit, the API returns `429 rate_limited` with a `Retry-After` header (
 | `POST /api/auth/password/change/` | 5 per hour | logged-in user |
 | `POST /api/auth/password/reset/` | 5 per minute, and 3 per hour per email | client IP, and the email in the body |
 | `POST /api/auth/password/reset/confirm/` | 10 per minute | client IP |
+| `GET /api/export/` | 5 per hour | logged-in user |
 
 All other endpoints are not limited.
 
@@ -112,6 +113,7 @@ All other endpoints are not limited.
 | 6a | POST | `/api/auth/password/change/` | Change my password |
 | 6b | POST | `/api/auth/password/reset/` | Ask for a reset email (Public) |
 | 6c | POST | `/api/auth/password/reset/confirm/` | Set a new password from the link (Public) |
+| 6d | GET | /api/export/ | Download my data as JSON and excel |
 | **Care circle** | | | |
 | 7 | GET | `/api/profiles/` | Profiles I can open |
 | 8 | GET | `/api/care-links/` | My care links (paginated) |
@@ -203,6 +205,9 @@ Errors `400 validation_error`: wrong current password (`fields.old_password`), n
 
 ### POST `/api/auth/password/reset/confirm/` (Public)
 `{ "uid": "...", "token": "...", "new_password": "..." }`. `204` and the password changes. A link works once, and sets every other session to logged out. Errors `400 validation_error`: bad, used or expired link (`fields.token`, one message for all cases), weak password (`fields.new_password`; the link stays valid). `429`.
+
+### GET `/api/export/`
+`200` with a JSON file download (`Content-Disposition: attachment`). Contains only the caller's own data: `profile`, `notification_settings`, `medications` (with `schedules`), `dose_logs`, `appointments` and `care_links` (other people by display name only). Never included: password hash, push subscriptions. A caregiver does not get the recipient's data through a link. `429` after 5 per hour.
 
 ---
 

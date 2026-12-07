@@ -2,10 +2,12 @@ import logging
 from typing import cast
 
 from django.contrib.auth import login, logout, update_session_auth_hash
+from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
+from rest_framework.exceptions import ValidationError as ApiValidationError
 from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
@@ -24,6 +26,7 @@ from apps.core.throttling import (
 )
 
 from .export import build_export
+from .export_xlsx import XLSX_CONTENT_TYPE, build_workbook
 from .models import NotificationSettings, User
 from .serializers import (
     LoginSerializer,
@@ -156,11 +159,19 @@ class PasswordResetConfirmView(APIView):
 class ExportView(APIView):
     throttle_classes = [ExportThrottle]
 
-    def get(self, request: Request) -> Response:
+    def get(self, request: Request) -> Response | HttpResponse:
         user = cast(User, request.user)
+        kind = request.query_params.get("as", "json")
+        if kind not in ("json", "xlsx"):
+            raise ApiValidationError({"as": ["Must be 'json' or 'xlsx'."]})
         now = timezone.now()
-        filename = f"health-tracker-export-{now:%Y-%m-%d}.json"
-        return Response(
-            build_export(user, now),
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-        )
+        data = build_export(user, now)
+        filename = f"health-tracker-export-{now:%Y-%m-%d}.{kind}"
+        disposition = f'attachment; filename="{filename}"'
+        if kind == "xlsx":
+            return HttpResponse(
+                build_workbook(data),
+                content_type=XLSX_CONTENT_TYPE,
+                headers={"Content-Disposition": disposition},
+            )
+        return Response(data, headers={"Content-Disposition": disposition})
