@@ -24,4 +24,5 @@ urlpatterns = [
         views.NotificationSettingsView.as_view(),
         name="notification-settings",
     ),
+    path("export/", views.ExportView.as_view(), name="export"),
 ]

@@ -25,3 +25,5 @@ export const changePassword = (oldPassword: string, newPassword: string) =>
         method: 'POST',
         body: { old_password: oldPassword, new_password: newPassword },
     })
+
+export const exportMyData = () => api<unknown>('/api/export/')
