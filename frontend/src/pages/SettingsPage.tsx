@@ -3,6 +3,7 @@ import Card from '../components/Card'
 import InstallCard from '../components/InstallCard'
 import NotificationSettingsForm from '../components/NotificationSettingsForm'
 import PushDeviceCard from '../components/PushDeviceCard'
+import PasswordChangeForm from '../components/PasswordChangeForm'
 
 export default function SettingsPage() {
   return (
@@ -15,6 +16,7 @@ export default function SettingsPage() {
       <NotificationSettingsForm />
       <PushDeviceCard />
       <InstallCard />
+      <PasswordChangeForm />
 
       <Card>
         <Link

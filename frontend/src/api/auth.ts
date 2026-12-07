@@ -10,3 +10,18 @@ export const register = (input: RegisterInput) =>
     api<User>('/api/auth/register/', { method: 'POST', body: input })
 
 export const logout = () => api('/api/auth/logout/', { method: 'POST' })
+
+export const requestPasswordReset = (email: string) =>
+    api('/api/auth/password/reset/', { method: 'POST', body: { email } })
+
+export const confirmPasswordReset = (uid: string, token: string, newPassword: string) =>
+    api('/api/auth/password/reset/confirm/', {
+        method: 'POST',
+        body: { uid, token, new_password: newPassword },
+    })
+
+export const changePassword = (oldPassword: string, newPassword: string) =>
+    api('/api/auth/password/change/', {
+        method: 'POST',
+        body: { old_password: oldPassword, new_password: newPassword },
+    })
