@@ -441,11 +441,17 @@ describe('change password', () => {
 
 describe('download my data', () => {
   const EXPORT = 'GET /api/export/'
+  const EXCEL = 'GET /api/export/?as=xlsx'
 
-  it('downloads the data as a file', async () => {
+  function stubDownloads() {
     const createUrl = vi.fn(() => 'blob:fake')
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }))
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    return { createUrl, click }
+  }
+
+  it('downloads the data as a JSON file', async () => {
+    const { createUrl, click } = stubDownloads()
     mockApi({
       [PROFILES]: profiles,
       [SETTINGS]: settings(),
@@ -453,7 +459,23 @@ describe('download my data', () => {
     })
     renderSettings()
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download my data' }))
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download as JSON' }))
+
+    expect(await screen.findByText(/your file was downloaded/i)).toBeInTheDocument()
+    expect(createUrl).toHaveBeenCalled()
+    expect(click).toHaveBeenCalled()
+  })
+
+  it('downloads the data as an Excel file', async () => {
+    const { createUrl, click } = stubDownloads()
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [EXCEL]: () => new Response(new Blob(['xlsx-bytes']), { status: 200 }),
+    })
+    renderSettings()
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download as Excel' }))
 
     expect(await screen.findByText(/your file was downloaded/i)).toBeInTheDocument()
     expect(createUrl).toHaveBeenCalled()
@@ -461,19 +483,18 @@ describe('download my data', () => {
   })
 
   it('shows the rate limit message instead of downloading', async () => {
-    const createUrl = vi.fn()
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }))
+    const { createUrl } = stubDownloads()
     mockApi({
       [PROFILES]: profiles,
       [SETTINGS]: settings(),
-      [EXPORT]: () =>
+      [EXCEL]: () =>
         jsonResponse(429, {
           error: { code: 'rate_limited', message: 'Too many requests. Please wait 900 seconds and try again.' },
         }),
     })
     renderSettings()
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download my data' }))
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download as Excel' }))
 
     expect(await screen.findByText(/wait 900 seconds/i)).toBeInTheDocument()
     expect(createUrl).not.toHaveBeenCalled()

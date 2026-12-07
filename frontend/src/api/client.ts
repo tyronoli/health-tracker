@@ -4,6 +4,7 @@ type RequestOptions = {
     method?: string
     body?: unknown
     query?: Query
+    responseType?: 'json' | 'blob'
 }
 
 type ErrorBody = {
@@ -113,6 +114,9 @@ export async function api<T = void>(path: string, options: RequestOptions = {}):
     }
 
     if (response.status === 204) return undefined as T
+        
+    // Files (like the Excel export) come back as raw bytes. Errors are still JSON, below.
+    if (options.responseType === 'blob' && response.ok) return (await response.blob()) as T
 
     const data: unknown = await response.json().catch(() => null)
     if (!response.ok) throw parseError(response.status, data)

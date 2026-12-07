@@ -102,4 +102,16 @@ describe('api client', () => {
 
         expect(fetchMock.mock.calls[0][0]).toBe('/api/doses/?profile=2&active=true')
     })
+
+    it('returns the response as a Blob when asked, and still turns errors into ApiError', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('abc', { status: 200 })))
+        const blob = await api<Blob>('/api/export/', { responseType: 'blob' })
+        expect(await blob.text()).toBe('abc')
+
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(429, { error: { code: 'rate_limited', message: 'Slow down.' } })))
+        await expect(api('/api/export/', { responseType: 'blob' })).rejects.toMatchObject({
+            status: 429,
+            code: 'rate_limited',
+        })
+    })
 })

@@ -19,3 +19,7 @@ django_settings_module = "config.settings"
 [[tool.mypy.overrides]]
 module = ["celery.*", "django_celery_beat.*", "pywebpush.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "django_celery_beat.*", "openpyxl.*"]
+ignore_missing_imports = true

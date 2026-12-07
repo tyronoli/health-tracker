@@ -27,3 +27,6 @@ export const changePassword = (oldPassword: string, newPassword: string) =>
     })
 
 export const exportMyData = () => api<unknown>('/api/export/')
+
+export const exportMyDataExcel = () =>
+    api<Blob>('/api/export/', { query: { as: 'xlsx' }, responseType: 'blob' })
