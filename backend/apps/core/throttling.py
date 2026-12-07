@@ -56,3 +56,17 @@ class PasswordChangeThrottle(UserRateThrottle):
     """One counter per logged-in user, so a hijacked session can't guess the old password."""
 
     scope = "password_change"
+
+
+class PasswordResetIpThrottle(IpThrottle):
+    scope = "password_reset_ip"
+
+
+class PasswordResetEmailThrottle(EmailThrottle):
+    """Stops someone mail-bombing a victim. Counts unknown emails too, so it leaks nothing."""
+
+    scope = "password_reset_email"
+
+
+class PasswordResetConfirmIpThrottle(IpThrottle):
+    scope = "password_reset_confirm_ip"

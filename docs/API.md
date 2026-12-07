@@ -91,8 +91,10 @@ Over the limit, the API returns `429 rate_limited` with a `Retry-After` header (
 | `POST /api/auth/register/` | 5 per minute | client IP |
 | `POST /api/care-links/` (invite) | 10 per hour | logged-in user |
 | `POST /api/auth/password/change/` | 5 per hour | logged-in user |
+| `POST /api/auth/password/reset/` | 5 per minute, and 3 per hour per email | client IP, and the email in the body |
+| `POST /api/auth/password/reset/confirm/` | 10 per minute | client IP |
 
-All other endpoints are not limited. Password reset (planned) will get the same limits as login.
+All other endpoints are not limited.
 
 ---
 
@@ -108,6 +110,8 @@ All other endpoints are not limited. Password reset (planned) will get the same 
 | 5 | GET | `/api/auth/me/` | Current user |
 | 6 | PATCH | `/api/auth/me/` | Update name, timezone |
 | 6a | POST | `/api/auth/password/change/` | Change my password |
+| 6b | POST | `/api/auth/password/reset/` | Ask for a reset email (Public) |
+| 6c | POST | `/api/auth/password/reset/confirm/` | Set a new password from the link (Public) |
 | **Care circle** | | | |
 | 7 | GET | `/api/profiles/` | Profiles I can open |
 | 8 | GET | `/api/care-links/` | My care links (paginated) |
@@ -193,6 +197,12 @@ Body: any of `display_name`, `timezone`. `200` with the updated user. `email` an
 ```
 `204`. Changes the logged-in user's own password. The current session stays logged in; all other sessions are logged out.
 Errors `400 validation_error`: wrong current password (`fields.old_password`), new password rejected by the validators or equal to the old one (`fields.new_password`, a list of messages). `429 rate_limited` after 5 attempts per hour.
+
+### POST `/api/auth/password/reset/` (Public)
+`{ "email": "alex@example.com" }` always returns `204`, whether or not an account exists. If it does (and is active), a one-time link is emailed in the background, valid for 1 hour. The link goes to `{SITE_URL}/reset-password?uid=...&token=...`. The mail is sent even if the user turned reminder emails off. Errors: `400` for a malformed email, `429`.
+
+### POST `/api/auth/password/reset/confirm/` (Public)
+`{ "uid": "...", "token": "...", "new_password": "..." }`. `204` and the password changes. A link works once, and sets every other session to logged out. Errors `400 validation_error`: bad, used or expired link (`fields.token`, one message for all cases), weak password (`fields.new_password`; the link stays valid). `429`.
 
 ---
 
@@ -503,6 +513,8 @@ Celery beat runs these. They have no endpoints.
 | `reminders.tasks.send_appointment_push` | 60 s | Web push for upcoming appointments. |
 | `reminders.tasks.send_low_supply_push` | 300 s | Web push once per low-supply crossing. |
 
+`accounts.tasks.send_password_reset_email` is queued by the reset endpoint (not in beat).
+
 In development, emails print in the Celery worker terminal.
 
 ---
@@ -535,8 +547,7 @@ Other rules:
 | Planned | Task |
 |---|---|
 | `GET /api/health/` health check | V1-8 |
-| `DELETE /api/auth/me/` (delete account), password reset (`/api/auth/password/reset/` and `/confirm/`), `GET /api/export/` | V1-8 |
-| Rate limit for password reset (when it exists) | V1-8 |
+| `DELETE /api/auth/me/` (delete account), (`/confirm/`), `GET /api/export/` | V1-8 |
 | Web push: `GET /api/push/vapid-public-key/`, `POST /api/push/subscriptions/`, `DELETE /api/push/subscriptions/{id}/`, `POST /api/push/test/` | V1-7c |
 | `GET /api/doses/adherence/` (parked), as-needed doses without a schedule (parked) | later |
 | Assistant endpoints (section 12) | V2 |

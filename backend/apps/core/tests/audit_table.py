@@ -12,6 +12,8 @@ ENDPOINTS = [
     ("GET", "/api/auth/me/"),
     ("PATCH", "/api/auth/me/"),
     ("POST", "/api/auth/password/change/"),
+    ("POST", "/api/auth/password/reset/"),
+    ("POST", "/api/auth/password/reset/confirm/"),
     ("GET", "/api/notification-settings/"),
     ("PATCH", "/api/notification-settings/"),
     ("GET", "/api/profiles/"),
@@ -53,4 +55,6 @@ PUBLIC = {
     ("GET", "/api/auth/csrf/"),
     ("POST", "/api/auth/register/"),
     ("POST", "/api/auth/login/"),
+    ("POST", "/api/auth/password/reset/"),
+    ("POST", "/api/auth/password/reset/confirm/"),
 }

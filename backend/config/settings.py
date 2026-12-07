@@ -84,6 +84,9 @@ REST_FRAMEWORK = {
         "register_ip": "5/min",
         "invite": "10/hour",
         "password_change": "5/hour",
+        "password_reset_ip": "5/min",
+        "password_reset_email": "3/hour",
+        "password_reset_confirm_ip": "10/min",
     },
     # How many reverse proxies sit in front of Django. 0 means "ignore X-Forwarded-For",
     # which is the safe default. Behind one proxy in production, set NUM_PROXIES=1.
@@ -218,6 +221,8 @@ AUTH_PASSWORD_VALIDATORS = [
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
+
+PASSWORD_RESET_TIMEOUT = 3600
 
 if DEBUG:
     # The Vite dev server (port 5173) proxies /api to Django.
