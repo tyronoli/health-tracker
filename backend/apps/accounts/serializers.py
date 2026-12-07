@@ -3,8 +3,11 @@ from zoneinfo import available_timezones
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 
 from apps.core.exceptions import InvalidCredentials
@@ -113,4 +116,37 @@ class PasswordChangeSerializer(serializers.Serializer):
             validate_password(attrs["new_password"], user)  # same rules as registration
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
+        return attrs
+
+
+def user_from_uid(uid: str) -> User | None:
+    """Decode the id from a reset link. Anything odd gives None, never an error."""
+    try:
+        pk = int(force_str(urlsafe_base64_decode(uid)))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return User.objects.filter(pk=pk, is_active=True).first()
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(trim_whitespace=False)
+
+    def validate(self, attrs):
+        user = user_from_uid(attrs["uid"])
+        # One message for every kind of bad link, so nothing leaks about which part was wrong.
+        if user is None or not default_token_generator.check_token(user, attrs["token"]):
+            raise serializers.ValidationError(
+                {"token": ["This reset link is invalid or has expired. Please ask for a new one."]}
+            )
+        try:
+            validate_password(attrs["new_password"], user)  # same rules as registration
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
+        attrs["user"] = user
         return attrs

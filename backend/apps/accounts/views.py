@@ -1,3 +1,4 @@
+import logging
 from typing import cast
 
 from django.contrib.auth import login, logout, update_session_auth_hash
@@ -14,6 +15,9 @@ from apps.core.throttling import (
     LoginEmailThrottle,
     LoginIpThrottle,
     PasswordChangeThrottle,
+    PasswordResetConfirmIpThrottle,
+    PasswordResetEmailThrottle,
+    PasswordResetIpThrottle,
     RegisterIpThrottle,
 )
 
@@ -22,9 +26,14 @@ from .serializers import (
     LoginSerializer,
     NotificationSettingsSerializer,
     PasswordChangeSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     RegisterSerializer,
     UserSerializer,
 )
+from .tasks import send_password_reset_email
+
+logger = logging.getLogger(__name__)
 
 BACKEND = "django.contrib.auth.backends.ModelBackend"
 
@@ -103,4 +112,39 @@ class PasswordChangeView(APIView):
         # Changing the password invalidates every session. This keeps the current one alive;
         # all other devices have to log in again.
         update_session_auth_hash(request, user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [PasswordResetIpThrottle, PasswordResetEmailThrottle]
+
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is not None:
+            try:
+                send_password_reset_email.delay(user.pk)
+            except Exception:
+                # A broken queue must not change the answer (it would reveal the account).
+                logger.exception("Could not queue a password reset email for user %s", user.pk)
+        return Response(status=status.HTTP_204_NO_CONTENT)  # the same for every email
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [PasswordResetConfirmIpThrottle]
+
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])  # the new hash also ends every session and old link
         return Response(status=status.HTTP_204_NO_CONTENT)
