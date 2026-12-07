@@ -76,3 +76,9 @@ class ExportThrottle(UserRateThrottle):
     """The export reads every row the user owns, so keep it occasional."""
 
     scope = "export"
+
+
+class AccountDeleteThrottle(UserRateThrottle):
+    """Wrong passwords count too, so a hijacked session can't guess its way to a deletion."""
+
+    scope = "account_delete"

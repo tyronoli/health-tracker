@@ -94,6 +94,7 @@ Over the limit, the API returns `429 rate_limited` with a `Retry-After` header (
 | `POST /api/auth/password/reset/` | 5 per minute, and 3 per hour per email | client IP, and the email in the body |
 | `POST /api/auth/password/reset/confirm/` | 10 per minute | client IP |
 | `GET /api/export/` | 5 per hour | logged-in user |
+| `DELETE /api/auth/me/` | 5 per hour | logged-in user |
 
 All other endpoints are not limited.
 
@@ -114,6 +115,7 @@ All other endpoints are not limited.
 | 6b | POST | `/api/auth/password/reset/` | Ask for a reset email (Public) |
 | 6c | POST | `/api/auth/password/reset/confirm/` | Set a new password from the link (Public) |
 | 6d | GET | /api/export/ | Download my data as JSON and excel |
+| 6e | DELETE | /api/auth/me/ | Delete my account and all my data |
 | **Care circle** | | | |
 | 7 | GET | `/api/profiles/` | Profiles I can open |
 | 8 | GET | `/api/care-links/` | My care links (paginated) |
@@ -192,6 +194,9 @@ Error `400 invalid_credentials` ("Invalid email or password.") for a wrong passw
 
 ### PATCH `/api/auth/me/`
 Body: any of `display_name`, `timezone`. `200` with the updated user. `email` and `id` are read only and silently ignored. `400` for an unknown timezone. `PUT` is not allowed.
+
+### DELETE `/api/auth/me/`
+`{ "password": "..." }` returns `204`. Permanently deletes the caller's account and everything they own (medications, schedules, dose logs, appointments, notification settings, push devices, care links in both roles). Other people's data is untouched; people who had access through a link lose it. The current session ends and all other sessions stop working. Errors: `400 validation_error` with `fields.password` for a wrong or missing password (nothing is deleted), `429` after 5 attempts per hour.
 
 ### POST `/api/auth/password/change/`
 ```json
@@ -552,7 +557,6 @@ Other rules:
 | Planned | Task |
 |---|---|
 | `GET /api/health/` health check | V1-8 |
-| `DELETE /api/auth/me/` (delete account), (`/confirm/`), `GET /api/export/` | V1-8 |
 | Web push: `GET /api/push/vapid-public-key/`, `POST /api/push/subscriptions/`, `DELETE /api/push/subscriptions/{id}/`, `POST /api/push/test/` | V1-7c |
 | `GET /api/doses/adherence/` (parked), as-needed doses without a schedule (parked) | later |
 | Assistant endpoints (section 12) | V2 |
