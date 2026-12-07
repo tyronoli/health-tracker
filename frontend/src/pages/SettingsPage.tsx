@@ -5,6 +5,7 @@ import NotificationSettingsForm from '../components/NotificationSettingsForm'
 import PushDeviceCard from '../components/PushDeviceCard'
 import PasswordChangeForm from '../components/PasswordChangeForm'
 import DataExportCard from '../components/DataExportCard'
+import DeleteAccountCard from '../components/DeleteAccountCard'
 
 export default function SettingsPage() {
   return (
@@ -28,6 +29,7 @@ export default function SettingsPage() {
           <span aria-hidden="true">›</span>
         </Link>
       </Card>
+      <DeleteAccountCard />
     </div>
   )
 }

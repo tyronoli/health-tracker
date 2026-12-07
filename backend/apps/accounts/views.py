@@ -2,6 +2,7 @@ import logging
 from typing import cast
 
 from django.contrib.auth import login, logout, update_session_auth_hash
+from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -12,9 +13,11 @@ from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from apps.core.throttling import (
+    AccountDeleteThrottle,
     ExportThrottle,
     LoginEmailThrottle,
     LoginIpThrottle,
@@ -29,6 +32,7 @@ from .export import build_export
 from .export_xlsx import XLSX_CONTENT_TYPE, build_workbook
 from .models import NotificationSettings, User
 from .serializers import (
+    AccountDeleteSerializer,
     LoginSerializer,
     NotificationSettingsSerializer,
     PasswordChangeSerializer,
@@ -91,10 +95,25 @@ class LogoutView(APIView):
 
 class MeView(RetrieveUpdateAPIView):
     serializer_class = UserSerializer
-    http_method_names = ["get", "patch", "head", "options"]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        # Only deleting is limited. Reading and editing your own details is not.
+        if self.request.method == "DELETE":
+            return [AccountDeleteThrottle()]
+        return []
 
     def get_object(self) -> User:
         return self.request.user  # type: ignore[return-value]
+
+    def delete(self, request: Request) -> Response:
+        serializer = AccountDeleteSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        user = cast(User, request.user)
+        with transaction.atomic():
+            user.delete()  # the database cascades to everything the user owns
+        logout(request)  # ends this session; other sessions die because the user is gone
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NotificationSettingsView(RetrieveUpdateAPIView):

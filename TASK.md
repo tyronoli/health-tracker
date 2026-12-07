@@ -173,7 +173,7 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
   - [x] Password reset by email (with its own throttle and the same-answer-for-unknown-email rule)
   - [x] Password form in Settings and the reset pages in the UI (build together with password reset)
   - [x] Data export
-  - [ ] Account deletion (needs cascade tests)
+  - [x] Account deletion (needs cascade tests)
 - [x] Production-style settings: `DEBUG=false`, secure cookies, HTTPS-only, allowed hosts, CSRF trusted origins (all from the environment; `check --deploy` passes with only the two deliberate HSTS warnings)
 - [x] Consistent JSON errors, including unknown `/api/` routes; no stack traces to users (JSON 404 catch-all, JSON 500 handler)
 - [ ] Seed command that creates FAKE demo users and data

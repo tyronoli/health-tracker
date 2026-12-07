@@ -30,3 +30,6 @@ export const exportMyData = () => api<unknown>('/api/export/')
 
 export const exportMyDataExcel = () =>
     api<Blob>('/api/export/', { query: { as: 'xlsx' }, responseType: 'blob' })
+
+export const deleteAccount = (password: string) =>
+    api('/api/auth/me/', { method: 'DELETE', body: { password } })

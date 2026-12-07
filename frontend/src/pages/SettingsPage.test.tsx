@@ -6,6 +6,9 @@ import { jsonResponse, mockApi } from '../test/mockApi'
 import { renderPage } from '../test/render'
 import SettingsPage from './SettingsPage'
 
+const { logout } = vi.hoisted(() => ({ logout: vi.fn(async () => {}) }))
+vi.mock('../context/auth-context', () => ({ useAuth: () => ({ logout }) }))
+
 const PROFILES = 'GET /api/profiles/'
 const SETTINGS = 'GET /api/notification-settings/'
 const DEVICES = 'GET /api/push/subscriptions/'
@@ -68,6 +71,7 @@ function stubBrowserPush({
 }
 
 beforeEach(() => {
+  logout.mockClear()
   document.cookie = 'csrftoken=test-token; path=/'
 })
 
@@ -498,5 +502,89 @@ describe('download my data', () => {
 
     expect(await screen.findByText(/wait 900 seconds/i)).toBeInTheDocument()
     expect(createUrl).not.toHaveBeenCalled()
+  })
+})
+
+describe('delete my account', () => {
+  const DELETE = 'DELETE /api/auth/me/'
+
+  it('asks for confirmation before doing anything', async () => {
+    mockApi({ [PROFILES]: profiles, [SETTINGS]: settings() }) // any other request fails the test
+    renderSettings()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete my account' }))
+
+    expect(screen.getByText(/cannot be undone/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Confirm with your password')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByLabelText('Confirm with your password')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete my account' })).toBeInTheDocument()
+  })
+
+  it('deletes the account with the password, then logs out', async () => {
+    let sent: unknown
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [DELETE]: (init) => {
+        sent = JSON.parse(String(init?.body))
+        return jsonResponse(204)
+      },
+    })
+    renderSettings()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete my account' }))
+    await user.type(screen.getByLabelText('Confirm with your password'), 'Old-Passw0rd-fake')
+    await user.click(screen.getByRole('button', { name: 'Yes, delete everything' }))
+
+    await waitFor(() => expect(logout).toHaveBeenCalled())
+    expect(sent).toEqual({ password: 'Old-Passw0rd-fake' })
+  })
+
+  it('shows a wrong password under the field and does not log out', async () => {
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [DELETE]: () =>
+        jsonResponse(400, {
+          error: {
+            code: 'validation_error',
+            message: 'One or more fields are invalid.',
+            fields: { password: ['Your password is not correct.'] },
+          },
+        }),
+    })
+    renderSettings()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete my account' }))
+    await user.type(screen.getByLabelText('Confirm with your password'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Yes, delete everything' }))
+
+    expect(await screen.findByText('Your password is not correct.')).toBeInTheDocument()
+    expect(logout).not.toHaveBeenCalled()
+  })
+
+  it('shows the rate limit message', async () => {
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [DELETE]: () =>
+        jsonResponse(429, {
+          error: { code: 'rate_limited', message: 'Too many requests. Please wait 900 seconds and try again.' },
+        }),
+    })
+    renderSettings()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Delete my account' }))
+    await user.type(screen.getByLabelText('Confirm with your password'), 'x')
+    await user.click(screen.getByRole('button', { name: 'Yes, delete everything' }))
+
+    expect(await screen.findByText(/wait 900 seconds/i)).toBeInTheDocument()
+    expect(logout).not.toHaveBeenCalled()
   })
 })
