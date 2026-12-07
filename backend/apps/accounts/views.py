@@ -2,6 +2,7 @@ import logging
 from typing import cast
 
 from django.contrib.auth import login, logout, update_session_auth_hash
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
@@ -12,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.throttling import (
+    ExportThrottle,
     LoginEmailThrottle,
     LoginIpThrottle,
     PasswordChangeThrottle,
@@ -21,6 +23,7 @@ from apps.core.throttling import (
     RegisterIpThrottle,
 )
 
+from .export import build_export
 from .models import NotificationSettings, User
 from .serializers import (
     LoginSerializer,
@@ -148,3 +151,16 @@ class PasswordResetConfirmView(APIView):
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password"])  # the new hash also ends every session and old link
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ExportView(APIView):
+    throttle_classes = [ExportThrottle]
+
+    def get(self, request: Request) -> Response:
+        user = cast(User, request.user)
+        now = timezone.now()
+        filename = f"health-tracker-export-{now:%Y-%m-%d}.json"
+        return Response(
+            build_export(user, now),
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )

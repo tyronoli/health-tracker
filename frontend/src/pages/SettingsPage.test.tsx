@@ -438,3 +438,44 @@ describe('change password', () => {
     expect(await screen.findByText(/wait 600 seconds/i)).toBeInTheDocument()
   })
 })
+
+describe('download my data', () => {
+  const EXPORT = 'GET /api/export/'
+
+  it('downloads the data as a file', async () => {
+    const createUrl = vi.fn(() => 'blob:fake')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [EXPORT]: () => jsonResponse(200, { exported_at: '2026-12-07T00:00:00Z', medications: [] }),
+    })
+    renderSettings()
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download my data' }))
+
+    expect(await screen.findByText(/your file was downloaded/i)).toBeInTheDocument()
+    expect(createUrl).toHaveBeenCalled()
+    expect(click).toHaveBeenCalled()
+  })
+
+  it('shows the rate limit message instead of downloading', async () => {
+    const createUrl = vi.fn()
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }))
+    mockApi({
+      [PROFILES]: profiles,
+      [SETTINGS]: settings(),
+      [EXPORT]: () =>
+        jsonResponse(429, {
+          error: { code: 'rate_limited', message: 'Too many requests. Please wait 900 seconds and try again.' },
+        }),
+    })
+    renderSettings()
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download my data' }))
+
+    expect(await screen.findByText(/wait 900 seconds/i)).toBeInTheDocument()
+    expect(createUrl).not.toHaveBeenCalled()
+  })
+})

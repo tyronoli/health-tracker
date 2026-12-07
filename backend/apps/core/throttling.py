@@ -70,3 +70,9 @@ class PasswordResetEmailThrottle(EmailThrottle):
 
 class PasswordResetConfirmIpThrottle(IpThrottle):
     scope = "password_reset_confirm_ip"
+
+
+class ExportThrottle(UserRateThrottle):
+    """The export reads every row the user owns, so keep it occasional."""
+
+    scope = "export"

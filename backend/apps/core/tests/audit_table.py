@@ -48,6 +48,7 @@ ENDPOINTS = [
     ("POST", "/api/push/subscriptions/"),
     ("DELETE", "/api/push/subscriptions/{id}/"),
     ("POST", "/api/push/test/"),
+    ("GET", "/api/export/"),
 ]
 
 # Endpoints that work without logging in.
