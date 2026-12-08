@@ -176,7 +176,7 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
   - [x] Account deletion (needs cascade tests)
 - [x] Production-style settings: `DEBUG=false`, secure cookies, HTTPS-only, allowed hosts, CSRF trusted origins (all from the environment; `check --deploy` passes with only the two deliberate HSTS warnings)
 - [x] Consistent JSON errors, including unknown `/api/` routes; no stack traces to users (JSON 404 catch-all, JSON 500 handler)
-- [ ] Seed command that creates FAKE demo users and data
+- [x] Seed command that creates FAKE demo users and data
 - [x] Add a visible "tracker only, not medical advice" notice
 - [ ] Docs match the code: generate an OpenAPI schema (e.g. drf-spectacular) and update `API.md` and `architecture.md`
 - [ ] README: how to run, test, and reset everything (include the new environment variables from `.env.example`)
