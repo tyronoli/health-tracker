@@ -8,3 +8,4 @@ djangorestframework-stubs>=3.15
 celery[redis]>=5.4,<6
 django-celery-beat>=2.7
 openpyxl>=3.1.5
+drf-spectacular>=0.27

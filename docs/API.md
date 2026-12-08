@@ -1,6 +1,6 @@
 # API.md: Health Tracker REST API
 
-**Status:** v1.3, matches the backend as of V1-7c | **Last updated:** 2026-11-29
+**Status:** v1.0, matches the backend as of V1-8 | **Last updated:** 2026-11-29
 Base path: `/api/` | Format: JSON (UTF-8) | Version tags: **V1** core, **V2** assistant (planned)
 Related docs: `SRS.md`, `PRD.md`, `architecture.md`, `CONTEXT.md`
 
@@ -111,51 +111,51 @@ All other endpoints are not limited.
 | 4 | POST | `/api/auth/logout/` | Log out |
 | 5 | GET | `/api/auth/me/` | Current user |
 | 6 | PATCH | `/api/auth/me/` | Update name, timezone |
-| 6a | POST | `/api/auth/password/change/` | Change my password |
-| 6b | POST | `/api/auth/password/reset/` | Ask for a reset email (Public) |
-| 6c | POST | `/api/auth/password/reset/confirm/` | Set a new password from the link (Public) |
-| 6d | GET | /api/export/ | Download my data as JSON and excel |
-| 6e | DELETE | /api/auth/me/ | Delete my account and all my data |
+| 7 | POST | `/api/auth/password/change/` | Change my password |
+| 8 | POST | `/api/auth/password/reset/` | Ask for a reset email (Public) |
+| 9 | POST | `/api/auth/password/reset/confirm/` | Set a new password from the link (Public) |
+| 10 | GET | `/api/export/` | Download my data as JSON and excel |
+| 11 | DELETE | `/api/auth/me/` | Delete my account and all my data |
 | **Care circle** | | | |
-| 7 | GET | `/api/profiles/` | Profiles I can open |
-| 8 | GET | `/api/care-links/` | My care links (paginated) |
-| 9 | POST | `/api/care-links/` | Invite a recipient |
-| 10 | PATCH | `/api/care-links/{id}/` | Change permission (recipient) |
-| 11 | POST | `/api/care-links/{id}/accept/` | Accept invite |
-| 12 | POST | `/api/care-links/{id}/decline/` | Decline invite |
-| 13 | POST | `/api/care-links/{id}/revoke/` | End a link |
+| 12 | GET | `/api/profiles/` | Profiles I can open |
+| 13 | GET | `/api/care-links/` | My care links (paginated) |
+| 14 | POST | `/api/care-links/` | Invite a recipient |
+| 15 | PATCH | `/api/care-links/{id}/` | Change permission (recipient) |
+| 16 | POST | `/api/care-links/{id}/accept/` | Accept invite |
+| 17 | POST | `/api/care-links/{id}/decline/` | Decline invite |
+| 18 | POST | `/api/care-links/{id}/revoke/` | End a link |
 | **Medications and schedules** | | | |
-| 14 | GET | `/api/medications/` | List medications (paginated) |
-| 15 | POST | `/api/medications/` | Create medication |
-| 16 | GET | `/api/medications/{id}/` | Get medication |
-| 17 | PATCH | `/api/medications/{id}/` | Update medication |
-| 18 | DELETE | `/api/medications/{id}/` | Stop (deactivate) medication |
-| 19 | POST | `/api/medications/{id}/refill/` | Record a refill |
-| 20 | GET | `/api/medications/{id}/schedules/` | List schedules (plain array) |
-| 21 | POST | `/api/medications/{id}/schedules/` | Create schedule |
-| 22 | PATCH | `/api/schedules/{id}/` | Update schedule |
-| 23 | DELETE | `/api/schedules/{id}/` | Delete schedule |
+| 19 | GET | `/api/medications/` | List medications (paginated) |
+| 20 | POST | `/api/medications/` | Create medication |
+| 21 | GET | `/api/medications/{id}/` | Get medication |
+| 22 | PATCH | `/api/medications/{id}/` | Update medication |
+| 23 | DELETE | `/api/medications/{id}/` | Stop (deactivate) medication |
+| 24 | POST | `/api/medications/{id}/refill/` | Record a refill |
+| 25 | GET | `/api/medications/{id}/schedules/` | List schedules (plain array) |
+| 26 | POST | `/api/medications/{id}/schedules/` | Create schedule |
+| 27 | PATCH | `/api/schedules/{id}/` | Update schedule |
+| 28 | DELETE | `/api/schedules/{id}/` | Delete schedule |
 | **Doses and refills** | | | |
-| 24 | GET | `/api/doses/today/` | Today's doses |
-| 25 | GET | `/api/doses/` | Dose history (paginated) |
-| 26 | POST | `/api/doses/` | Log a dose |
-| 27 | PATCH | `/api/doses/{id}/` | Correct a logged dose |
-| 28 | GET | `/api/refills/low-supply/` | Low-supply medications (plain array) |
+| 29 | GET | `/api/doses/today/` | Today's doses |
+| 30 | GET | `/api/doses/` | Dose history (paginated) |
+| 31 | POST | `/api/doses/` | Log a dose |
+| 32 | PATCH | `/api/doses/{id}/` | Correct a logged dose |
+| 33 | GET | `/api/refills/low-supply/` | Low-supply medications (plain array) |
 | **Appointments** | | | |
-| 29 | GET | `/api/appointments/` | List appointments (paginated) |
-| 30 | POST | `/api/appointments/` | Create appointment |
-| 31 | GET | `/api/appointments/{id}/` | Get appointment |
-| 32 | PATCH | `/api/appointments/{id}/` | Update appointment |
-| 33 | DELETE | `/api/appointments/{id}/` | Delete appointment |
+| 34 | GET | `/api/appointments/` | List appointments (paginated) |
+| 35 | POST | `/api/appointments/` | Create appointment |
+| 36 | GET | `/api/appointments/{id}/` | Get appointment |
+| 37 | PATCH | `/api/appointments/{id}/` | Update appointment |
+| 38 | DELETE | `/api/appointments/{id}/` | Delete appointment |
 | **Notifications** | | | |
-| 34 | GET | `/api/notification-settings/` | Get my settings |
-| 35 | PATCH | `/api/notification-settings/` | Update my settings |
+| 39 | GET | `/api/notification-settings/` | Get my settings |
+| 40 | PATCH | `/api/notification-settings/` | Update my settings |
 | **Push** | | | |
-| 36 | GET | `/api/push/vapid-public-key/` | Public key for subscribing |
-| 37 | GET | `/api/push/subscriptions/` | My subscribed devices (plain array) |
-| 38 | POST | `/api/push/subscriptions/` | Register this device |
-| 39 | DELETE | `/api/push/subscriptions/{id}/` | Remove a device |
-| 40 | POST | `/api/push/test/` | Send a test notification |
+| 41 | GET | `/api/push/vapid-public-key/` | Public key for subscribing |
+| 42 | GET | `/api/push/subscriptions/` | My subscribed devices (plain array) |
+| 43 | POST | `/api/push/subscriptions/` | Register this device |
+| 44 | DELETE | `/api/push/subscriptions/{id}/` | Remove a device |
+| 45 | POST | `/api/push/test/` | Send a test notification |
 
 Not built yet: see section 11.
 
@@ -255,7 +255,7 @@ Caregiver invites a recipient.
 ```json
 { "message": "If an account exists for that email, an invitation has been sent." }
 ```
-The `201` is identical whether or not the account exists, and nothing is created for an unknown email. If the account exists, a `pending` link is created. (No invitation email is sent yet; planned in V1-7b.)
+The `201` is identical whether or not the account exists, and nothing is created for an unknown email. If the account exists, a `pending` link is created. (If the account exists and has email switched on, an invitation email is sent in the same request; failures are logged and never change the response.)
 
 Errors: `400` for an invalid email or permission, `400` with `fields.email: ["You cannot link to yourself."]`, `409 link_exists` when a `pending` or `active` link to that person already exists. After a `declined` or `revoked` link, a new invitation is allowed.
 

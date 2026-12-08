@@ -12,9 +12,10 @@ Progress and the build plan live in [`TASK.md`](TASK.md). Requirements and desig
 | Part | Tools |
 |---|---|
 | Backend | Python 3.11+ (3.12 recommended), Django 5.2, Django REST Framework, session auth + CSRF |
-| Database | PostgreSQL 16, run in Docker |
+| Database | PostgreSQL 16 (Docker) |
 | Frontend | React, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router |
 | Tests and checks | pytest, ruff, mypy (backend); Vitest, Testing Library, ESLint, `tsc` (frontend) |
+| Background jobs | Celery, Redis, django-celery-beat (reminders, missed doses, web push) |
 
 ## Project layout
 
@@ -22,12 +23,13 @@ Progress and the build plan live in [`TASK.md`](TASK.md). Requirements and desig
 health-tracker/
 ├── .env                  # your local settings (NOT in git; create it from .env.example)
 ├── .env.example          # the variable names, safe to commit
-├── docker-compose.yml    # PostgreSQL
+├── docker-compose.yml    # PostgreSQL and Redis
 ├── TASK.md               # roadmap and progress
-├── docs/                 # PRD, SRS, API, architecture
+├── docs/                 # PRD, SRS, API, architecture, CONTEXT
+├── scripts/              # context.sh, generate_vapid_keys.py
 ├── backend/              # Django project
-│   ├── config/           #   settings, urls
-│   ├── apps/             #   accounts, care, medications, core
+│   ├── config/           #   settings, urls, celery
+│   ├── apps/             #   accounts, care, medications, appointments, reminders, core
 │   └── manage.py
 └── frontend/             # React app (src/, index.html, vite.config.ts)
 ```
@@ -92,6 +94,11 @@ DB_USER=health
 DB_PASSWORD=choose-a-password-with-letters-and-digits-only
 DB_HOST=localhost
 DB_PORT=5432
+
+# Optional. These have safe defaults (see .env.example for the full list):
+# REDIS_URL, SITE_URL, NUM_PROXIES, USE_REDIS_CACHE, VAPID_PUBLIC_KEY,
+# VAPID_PRIVATE_KEY, VAPID_SUBJECT, EMAIL_BACKEND, DEFAULT_FROM_EMAIL
+
 ```
 
 Rules: no spaces around `=`, no quotes, and a simple password (characters like `$`, `#` or spaces are read differently by Docker and Django). `.env` is ignored by git, so it must be created again on every machine.
@@ -99,8 +106,8 @@ Rules: no spaces around `=`, no quotes, and a simple password (characters like `
 ### 4. Start the database and set up the backend
 
 ```bash
-docker compose up -d db
-docker compose ps                       # the db service should be "running"
+docker compose up -d db redis
+docker compose ps                       # "db and redis should be running"
 
 cd backend
 python3 -m venv .venv
@@ -126,8 +133,8 @@ npm install
 Use three terminals:
 
 ```bash
-# 1. Database (from the repo root). It keeps running in the background.
-docker compose up -d db
+# 1. Database and Redis (from the repo root). They keep running in the background.
+docker compose up -d db redis
 
 # 2. Backend (from backend/)
 source .venv/bin/activate
@@ -135,7 +142,15 @@ python manage.py runserver              # http://127.0.0.1:8000
 
 # 3. Frontend (from frontend/)
 npm run dev                             # http://localhost:5173
+
+# 4. Celery worker (from backend/, venv active): sends emails and push, runs the tasks
+celery -A config worker -l info
+
+# 5. Celery beat (from backend/, venv active): the clock that schedules the tasks
+celery -A config beat -l info
 ```
+
+In development, emails are not delivered. They are printed in the worker terminal, including password reset links. Restart the worker after pulling code that adds tasks.
 
 Open **<http://localhost:5173>**. The Vite server forwards `/api` requests to Django, so cookies and CSRF work as they will in production. Other addresses:
 
@@ -173,9 +188,19 @@ python manage.py migrate
 
 # See what is listening on the database port
 ss -ltnp | grep 5432
+
+# Create FAKE demo users and data (password is printed). Only runs when DJANGO_DEBUG=true.
+python manage.py seed_demo
+python manage.py seed_demo --reset      # delete the demo users and recreate them
+
+# Generate the OpenAPI description of the API
+python manage.py spectacular --file /tmp/openapi.yaml
+
+# Check the settings as production would see them
+DJANGO_DEBUG=false DJANGO_BEHIND_PROXY=true DJANGO_HSTS_SECONDS=31536000 python manage.py check --deploy
 ```
 
-Until the care circle screen exists, link two users in the admin: **Care links > Add**, with the caregiver, the recipient, status `active` and permission `view` or `edit`.
+To try the care circle, run seed_demo and log in as demo.alex@example.com (can edit Mum, view Dad, has one pending request from Dad)
 
 ## Troubleshooting
 
@@ -191,6 +216,10 @@ Until the care circle screen exists, link two users in the admin: **Care links >
 | Vitest: `No test suite found in file …` | That test file is empty or truncated. Restore it from git: `git checkout -- <file>` |
 | `Address already in use` (port 8000 or 5173) | An old server is still running. Find it with `ss -ltnp \| grep <port>` and stop it |
 | `pip install` fails building `psycopg` | Install the build tools: `sudo apt install build-essential libpq-dev` |
+| Reset or reminder emails never arrive	| In development they are printed in the Celery worker terminal. Make sure Redis and the worker are running, and restart the worker after new tasks are added |
+| After switching accounts, Today shows an error | Old browser state. Log out, then clear ht-profile in DevTools, Application, Local Storage |
+| `429 rate_limited` while testing | Login, register, reset and similar endpoints are limited. Wait the number of seconds shown |
+| Django refuses to start: `DJANGO_SECRET_KEY is missing, too short...` | Only when `DJANGO_DEBUG` is not `true`. Generate a real key (step 3) or set `DJANGO_DEBUG=true` locally |
 
 ## Working conventions
 
@@ -198,3 +227,4 @@ Until the care circle screen exists, link two users in the admin: **Care links >
 - One branch per task (for example `v1-f2-today`), merged through a pull request.
 - Never commit `.env`, `.venv`, `node_modules` or real personal data.
 - Every endpoint that returns user data goes through the permission helper in `backend/apps/care/permissions.py`, and has a test proving another user is denied.
+- A new endpoint needs a row in backend/apps/core/tests/audit_table.py and a test proving another user is denied.

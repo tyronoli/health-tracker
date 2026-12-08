@@ -21,5 +21,5 @@ module = ["celery.*", "django_celery_beat.*", "pywebpush.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "django_celery_beat.*", "openpyxl.*"]
+module = ["celery.*", "django_celery_beat.*", "openpyxl.*", "drf_spectacular.*"]
 ignore_missing_imports = true

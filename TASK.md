@@ -168,7 +168,7 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
 - [x] Authorization audit: every endpoint has a test proving another user gets 403/404 (`apps/core/tests/audit_table.py`, `test_endpoint_inventory.py`, `test_authorization_audit.py`; a new endpoint must be added to the table)
 - [x] Rate limiting on login, register and invite endpoints (`apps/core/throttling.py`; 5/min login and register, 10/hour invites; `429 rate_limited`)
 - [x] Concurrency: lock rows when care links change state (two simultaneous actions can't both win)
-- [ ] Account features:
+- [x] Account features:
   - [x] Password change (`POST /api/auth/password/change/`, throttled 5/hour, keeps the current session)
   - [x] Password reset by email (with its own throttle and the same-answer-for-unknown-email rule)
   - [x] Password form in Settings and the reset pages in the UI (build together with password reset)
@@ -178,8 +178,8 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
 - [x] Consistent JSON errors, including unknown `/api/` routes; no stack traces to users (JSON 404 catch-all, JSON 500 handler)
 - [x] Seed command that creates FAKE demo users and data
 - [x] Add a visible "tracker only, not medical advice" notice
-- [ ] Docs match the code: generate an OpenAPI schema (e.g. drf-spectacular) and update `API.md` and `architecture.md`
-- [ ] README: how to run, test, and reset everything (include the new environment variables from `.env.example`)
+- [x] Docs match the code: generate an OpenAPI schema (e.g. drf-spectacular) and update `API.md` and `architecture.md`
+- [x] README: how to run, test, and reset everything (include the new environment variables from `.env.example`)
 - **Done when:** the audit checklist is complete and a fresh clone runs from the README alone.
 
 ## V1-9. Deploy (optional, can be skipped for a practice project)

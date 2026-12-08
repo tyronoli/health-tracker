@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "django.contrib.postgres",
     "django_celery_beat",
     "rest_framework",
+    "drf_spectacular",
     "apps.accounts",
     "apps.core",
     "apps.care",
@@ -77,6 +78,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.DefaultPagination",
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # Throttles are attached to single views (apps/core/throttling.py), not to everything.
     "DEFAULT_THROTTLE_RATES": {
         "login_ip": "5/min",
@@ -93,6 +95,13 @@ REST_FRAMEWORK = {
     # How many reverse proxies sit in front of Django. 0 means "ignore X-Forwarded-For",
     # which is the safe default. Behind one proxy in production, set NUM_PROXIES=1.
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Health Tracker API",
+    "DESCRIPTION": "Tracker only. This API gives no medical advice. See docs/API.md.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,  # not served over HTTP; generate it with the command
 }
 
 CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
