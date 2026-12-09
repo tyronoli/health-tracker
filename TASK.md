@@ -164,38 +164,87 @@ update, claim released if sending fails, logs contain user ids only.
 - **Done when:** a dose scheduled 2 minutes from now produces exactly one email and one push notification.
 
 ## V1-8. Hardening
-Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d rate limits, 8e care-link locking, 8f production settings, 8g change password.
-- [x] Authorization audit: every endpoint has a test proving another user gets 403/404 (`apps/core/tests/audit_table.py`, `test_endpoint_inventory.py`, `test_authorization_audit.py`; a new endpoint must be added to the table)
-- [x] Rate limiting on login, register and invite endpoints (`apps/core/throttling.py`; 5/min login and register, 10/hour invites; `429 rate_limited`)
-- [x] Concurrency: lock rows when care links change state (two simultaneous actions can't both win)
-- [x] Account features:
-  - [x] Password change (`POST /api/auth/password/change/`, throttled 5/hour, keeps the current session)
-  - [x] Password reset by email (with its own throttle and the same-answer-for-unknown-email rule)
-  - [x] Password form in Settings and the reset pages in the UI (build together with password reset)
-  - [x] Data export
-  - [x] Account deletion (needs cascade tests)
-- [x] Production-style settings: `DEBUG=false`, secure cookies, HTTPS-only, allowed hosts, CSRF trusted origins (all from the environment; `check --deploy` passes with only the two deliberate HSTS warnings)
-- [x] Consistent JSON errors, including unknown `/api/` routes; no stack traces to users (JSON 404 catch-all, JSON 500 handler)
+Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d rate limits, 8e care-link locking, 8f production settings, 8g change password, 8h/8i password reset (backend and UI), 8j/8j2 data export (JSON and Excel), 8k account deletion, 8l seed command, 8m OpenAPI, docs and README.
+- [x] Authorization audit: every endpoint has a test proving another user gets 403/404
+- [x] Rate limiting on login, register, invite, password reset, export, account deletion
+- [x] Concurrency: lock rows when care links change state
+- [x] Account features: password change, reset by email, data export (JSON and Excel), account deletion
+- [x] Production-style settings from the environment
+- [x] Consistent JSON errors, including unknown `/api/` routes; no stack traces to users
 - [x] Seed command that creates FAKE demo users and data
-- [x] Add a visible "tracker only, not medical advice" notice
-- [x] Docs match the code: generate an OpenAPI schema (e.g. drf-spectacular) and update `API.md` and `architecture.md`
-- [x] README: how to run, test, and reset everything (include the new environment variables from `.env.example`)
+- [x] Visible "tracker only, not medical advice" notice
+- [x] Docs match the code: OpenAPI schema command, `API.md` and `architecture.md` updated
+- [x] README: how to run, test, and reset everything
 - **Done when:** the audit checklist is complete and a fresh clone runs from the README alone.
 
-## V1-9. Deploy (optional, can be skipped for a practice project)
-- [ ] Choose a host; set environment variables and secrets there
-- [ ] Postgres + Redis managed or containerised; run migrations
-- [ ] Run the web process, Celery worker and Celery beat
-- [ ] HTTPS on, static files served, error monitoring added
-- [ ] Database backup plan
-- **Done when:** you can install the PWA on your phone from the live URL and receive a push reminder. Use fake data only.
-
-## V1 release checklist
-- [ ] All V1 tasks ticked, including V1-F1 to V1-F6
-- [ ] `pytest`, `ruff`, `mypy`, frontend lint, `tsc` and frontend tests all green
-- [ ] No secrets in git history
+## V1 release checklist (do this next)
+- [ ] All V1 tasks ticked
+- [ ] `pytest`, `ruff`, `mypy`, frontend lint, `tsc`, frontend tests and build all green
+- [ ] Fresh-clone check: follow the README on a clean folder
+- [ ] No secrets in git history (scan for keys, `.env`, VAPID private key)
 - [ ] Tag the commit `v1.0`
 
+---
+
+# VERSION 1.1: new features requested by the family
+Decisions are in `docs/HANDOFF-v1-1.md`. Recordings were dropped. Every piece updates export (JSON and Excel) and account deletion, and links its models to User with CASCADE.
+
+## R1. Navigation and Settings refactor
+- [ ] Top bar: app name left; bell (pending care requests and low-supply medications, with a count) and settings icons right
+- [ ] Bottom tabs: Home, Health (Medications, Appointments, and later Measurements and Lab results), History, Profile (care circle and profile)
+- [ ] Settings sections: Profile, Notifications, Appearance, Data, Account (change password, log out, delete account). Log out removed from the navbar
+- [ ] Profile screen: edit display name and timezone (`PATCH /api/auth/me/`); email stays read-only
+- [ ] Update `CONTEXT.md` frontend rules, `App.tsx` routes and tests
+- **Done when:** every existing screen is reachable, no feature was lost, and Log out is only under Settings > Account.
+
+## V1.1-1. File storage foundation
+- [ ] Upload model with owner, kind, size, content type; images and PDFs only; size limits and a per-person quota
+- [ ] Files served only through an endpoint that checks `can_access_profile`; download endpoint owner-only
+- [ ] Validate the real file type, not just the extension; safe file names; no public media URL
+- [ ] Delete files from disk when a record, an account, or a link-owner is deleted
+- [ ] Browser-side image shrinking helper and camera/file picker component
+- [ ] Tests: stranger denied, viewer can view but not download, oversized and wrong type refused, cleanup on delete
+- **Done when:** a test file can be uploaded, viewed by an allowed caregiver, and is removed from disk on delete.
+
+## V1.1-2. Per-link sharing categories
+- [ ] Category switches on each care link (medications and doses, appointments, lab results, measurements); existing links keep what they have, new categories start OFF
+- [ ] Recipient edits them on the Care page; enforced in `care/permissions.py`
+- [ ] Tests: the caregiver matrix extended with the category switches
+- **Done when:** a hidden category returns the same denial as no access.
+
+## V1.1-3. Medicine image
+- [ ] One image per medicine (upload or camera), thumbnail in the list, click to view
+- **Done when:** the image shows on the list and detail pages, for allowed viewers only.
+
+## V1.1-4. Measurements: logging
+- [ ] Blood pressure, blood sugar (with timing), weight; generic `kind`
+- [ ] Add, edit, delete; list; caregiver view-only with the sharing switch
+- **Done when:** readings can be logged and listed, and a stranger gets 403/404.
+
+## V1.1-5. Graphs, labels and report
+- [ ] Line graph per measurement: 7 days default, 30 days, custom range
+- [ ] Neutral labels computed at display time, with the guideline named; optional personal target range; weight change over 7 days
+- [ ] Print-friendly report page (saved as PDF from the browser)
+- **Done when:** graphs and report match the logged data, and no label states a diagnosis.
+
+## V1.1-6. Lab results
+- [ ] Record: type (BP, X-ray, blood test...), date, values and unit, notes, attached image or PDF
+- [ ] Viewable in the app; download for the owner only
+- **Done when:** a result with an attachment can be created, viewed by an allowed caregiver, and downloaded only by the owner.
+
+## V1.1-7. Image in push notifications
+- [ ] Medicine image in the dose push (`image` option); setting to turn it off; email unchanged
+- **Done when:** an Android device shows the image, and iPhone still shows the normal notification.
+
+## V1.1-8. Measurement reminders (optional)
+- [ ] Reminder times per measurement kind, using the marker-row pattern
+- **Done when:** one reminder per scheduled time, never twice.
+
+## V1.2. Deployment
+- [ ] Production Docker images, nginx (HTTPS, upload size, same origin), real SMTP email, persistent file storage, backups
+- [ ] `GET /api/health/`
+- [ ] Optional afterwards: Google sign-in (login only)
+- **Done when:** the family can install the PWA from the live URL and receive a reminder email and push.
 ## Ideas parked for later (not v1)
 - As-needed doses with no schedule (logging an extra dose)
 - Adherence summary endpoint (`/api/doses/adherence/`)
