@@ -187,7 +187,7 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
 ---
 
 # VERSION 1.1: new features requested by the family
-Decisions are in `docs/HANDOFF-v1-1.md`. Recordings were dropped. Every piece updates export (JSON and Excel) and account deletion, and links its models to User with CASCADE.
+Decisions are in docs/HANDOFF-v1-1.md. with the same text plus the final sentence: R2 (logo and mascot) is frontend only, so that rule does not apply to it.
 
 ## R1. Navigation and Settings refactor
 - [ ] Top bar: app name left; bell (pending care requests and low-supply medications, with a count) and settings icons right
@@ -196,6 +196,48 @@ Decisions are in `docs/HANDOFF-v1-1.md`. Recordings were dropped. Every piece up
 - [ ] Profile screen: edit display name and timezone (`PATCH /api/auth/me/`); email stays read-only
 - [ ] Update `CONTEXT.md` frontend rules, `App.tsx` routes and tests
 - **Done when:** every existing screen is reachable, no feature was lost, and Log out is only under Settings > Account.
+
+## R2. Logo and mascot (Pip)
+Design source: `Pip_Logo_and_Mascot.html` (logo system and four mascot poses). Do R1 first, because the logo goes in the new top bar. Frontend only: no new endpoints, no models, so no export, deletion or audit changes.
+
+### R2a. Brand decisions (the app name is not chosen yet)
+Pip is the mascot's name only. The app keeps the working name "Health Tracker" until a real name is chosen.
+- [ ] One place for the name: `src/lib/brand.ts` exports `APP_NAME = 'Health Tracker'`. The top bar, the logo wordmark, page titles, `index.html` `<title>`, `manifest.webmanifest` (`name` and `short_name`) and the auth pages read it, so a rename is one edit plus the manifest and `index.html` lines (those two cannot import TypeScript, so a test checks they match `APP_NAME`)
+- [ ] Decide how the logo follows the theme: fixed Pine, or follows the chosen accent (Pine, Indigo, Plum, Slate)
+- [ ] Decide which design colours map to existing tokens (logo pine `#0F5B4B` vs `--color-accent` `#0F5C4D`; cream, seafoam and night vs paper, accent-soft and the dark surface); add a new token only where nothing fits. `contrast.test.ts` must cover any new token
+- [ ] Record the decisions in `docs/CONTEXT.md`
+- **Done when:** the theme and token decisions are written in CONTEXT.md, and `brand.ts` plus its test exist.
+
+### R2b. Logo
+- [ ] `Logo` component (`src/components/Logo.tsx`): capsule mark alone, and mark with wordmark; variants for light and dark come from design tokens, not raw colours; accessible name; size prop
+- [ ] Wordmark text comes from `APP_NAME` and uses the existing `font-display` (Space Grotesk); no new font files. The design shows "Pip" in the wordmark, but that is the mascot's name, so do not copy it. Long names must still fit the top bar (shrink or truncate, with a test using a long name)
+- [ ] Use it in the top bar (from R1) and on the Login, Register, Forgot password and Reset password pages (`AuthCard`)
+- [ ] Favicon and PWA icons: SVG favicon, 192 and 512 px PNG icons, a maskable icon, and an Apple touch icon; update `index.html` and `public/manifest.webmanifest` (theme and background colour too); remove the default Vite favicon files
+- [ ] Small-size variant (no smile, thicker outline) for the favicon and tab icon, as in the design
+- [ ] Tests: logo renders with its accessible name in light and dark mode; the top bar and auth pages show it; the manifest lists the icons and each icon file exists
+- **Done when:** the logo shows in the top bar and on the auth pages in light and dark mode, and the installed PWA and browser tab show the new icon.
+
+### R2c. Mascot component
+- [ ] `Pip` component (`src/components/Pip.tsx`) with a `pose` prop: `hello`, `taken`, `low`, `sleep`; colours from tokens so dark mode works; decorative by default (`aria-hidden`), with an optional `label` when it carries meaning
+- [ ] Pip never shows health opinions: the poses react to app events only, and the wording next to Pip never gives advice, a diagnosis or a judgement about the person's health
+- [ ] Respect `prefers-reduced-motion`; no animation is required in this piece
+- [ ] Tests: each pose renders; `aria-hidden` unless a label is given; no raw colour values in the component
+- [ ] A mark-only version (capsule, no text) for places where the name is too long or unknown: favicon, PWA icons, and the narrow phone top bar
+- **Done when:** all four poses render in light and dark mode on a test page or in tests, with no raw colours.
+
+### R2d. Use Pip in the app
+- [ ] Hello: first-run welcome and empty states (no medications, no appointments, no history yet). Texts say "Welcome" and describe the screen; they do not use the app name, so a rename does not touch them
+- [ ] Taken: a short celebration after a dose is logged as taken on Today, never blocking the buttons
+- [ ] Low: a gentle refill hint on the low-supply card or the bell list, in the same neutral wording as today
+- [ ] Sleep: dark mode empty state or "No more doses today"
+- [ ] A setting to hide Pip (Settings > Appearance), saved on this device like the theme
+- [ ] Update the existing tests that look for the current empty-state text, and add tests for each placement and for the hide setting
+- **Done when:** each pose appears in its place, the hide setting removes all of them, and no existing screen lost a feature.
+
+### R2e. Docs
+- [ ] `CONTEXT.md`: add `Logo` and `Pip` to the shared components (frontend rule 5), and a rule: brand colours come from tokens; Pip is decorative and never gives health opinions. The app name lives in src/lib/brand.ts (APP_NAME). Never type the name in a component or a test string.
+- [ ] `architecture.md`: list the new components and the public icon files
+- **Done when:** the docs match the code.
 
 ## V1.1-1. File storage foundation
 - [ ] Upload model with owner, kind, size, content type; images and PDFs only; size limits and a per-person quota
