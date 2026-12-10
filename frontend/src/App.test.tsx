@@ -248,6 +248,15 @@ describe('authentication screens', () => {
     expect(await screen.findByRole('heading', { name: 'Health' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Health', current: 'page' })).toBeInTheDocument()
   })
+
+    it('opens a settings page from its address', async () => {
+    mockApi({
+      'GET /api/auth/me/': () => jsonResponse(200, USER),
+      ...LOGGED_IN_DAY,
+    })
+    renderApp('/settings/account')
+    expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument()
+  })
 })
 
 describe('medical advice notice', () => {

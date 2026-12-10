@@ -17,6 +17,9 @@ import SettingsPage from './pages/SettingsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import HealthPage from './pages/HealthPage'
+import NotificationsSettingsPage from './pages/NotificationsSettingsPage'
+import DataSettingsPage from './pages/DataSettingsPage'
+import AccountSettingsPage from './pages/AccountSettingsPage'
 
 export default function App() {
   return (
@@ -38,6 +41,10 @@ export default function App() {
           <Route path="history" element={<HistoryPage />} />
           <Route path="care" element={<CarePage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings/notifications" element={<NotificationsSettingsPage />} />
+          <Route path="settings/appearance" element={<AppearancePage />} />
+          <Route path="settings/data" element={<DataSettingsPage />} />
+          <Route path="settings/account" element={<AccountSettingsPage />} />
           <Route path="settings/appearance" element={<AppearancePage />} />
         </Route>
       </Route>
