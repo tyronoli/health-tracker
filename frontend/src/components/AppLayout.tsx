@@ -3,8 +3,11 @@ import { ProfileProvider } from '../context/ProfileProvider'
 import TabBar from './TabBar'
 import MedicalNotice from './MedicalNotice'
 import AlertsBell from './AlertsBell'
+import { useAuth } from '../context/auth-context'
 
 export default function AppLayout() {
+    const { user } = useAuth()
+  const initial = (user?.display_name || user?.email || '?').charAt(0).toUpperCase()  
   return (
     <div className="min-h-screen bg-paper text-ink">
       <header className="border-b border-line bg-nav">
@@ -29,6 +32,13 @@ export default function AppLayout() {
                 <circle cx="9" cy="12" r="2" />
                 <circle cx="17" cy="18" r="2" />
               </svg>
+            </Link>
+                        <Link
+              to="/profile"
+              aria-label="Profile"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-accent font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {initial}
             </Link>
           </div>
         </div>

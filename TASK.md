@@ -190,11 +190,11 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
 Decisions are in docs/HANDOFF-v1-1.md. with the same text plus the final sentence: R2 (logo and mascot) is frontend only, so that rule does not apply to it.
 
 ## R1. Navigation and Settings refactor
-- [ ] Top bar: app name left; bell (pending care requests and low-supply medications, with a count) and settings icons right
-- [ ] Bottom tabs: Today, Health (Medications, Appointments, and later Measurements and Lab results), History, Care (care circle)
-- [ ] Settings is a menu of pages: Notifications, Appearance, Data, Account (change password, log out, delete account). Profile is added by R1e. Log out is removed from the top bar in R1b
-- [ ] Profile screen: edit display name and timezone (`PATCH /api/auth/me/`); email stays read-only
-- [ ] Update `CONTEXT.md` frontend rules, `App.tsx` routes and tests
+- [x] Top bar: app name left; bell (pending care requests and low-supply medications, with a count) and settings icons right
+- [x] Bottom tabs: Today, Health (Medications, Appointments, and later Measurements and Lab results), History, Care (care circle)
+- [x] Settings is a menu of pages: Notifications, Appearance, Data, Account (change password, log out, delete account). Profile is added by R1e. Log out is removed from the top bar in R1b
+- [x] Profile screen: edit display name and timezone (`PATCH /api/auth/me/`); email stays read-only
+- [x] Update `CONTEXT.md` frontend rules, `App.tsx` routes and tests
 - **Done when:** every existing screen is reachable, no feature was lost, and Log out is only under Settings > Account.
 
 ## R2. Logo and mascot (Pip)

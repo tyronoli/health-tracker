@@ -64,9 +64,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [forgetPreviousUser])
 
+    const updateProfile = useCallback(
+    async (changes: Partial<Pick<User, 'display_name' | 'timezone'>>) => {
+      setUser(await authApi.updateMe(changes))
+      // The name and timezone appear in the profile list, and the timezone changes every time on screen.
+      void queryClient.invalidateQueries()
+    },
+    [queryClient],
+  )
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, login, register, logout }),
-    [user, status, login, register, logout],
+    () => ({ user, status, login, register, logout, updateProfile }),
+    [user, status, login, register, logout, updateProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

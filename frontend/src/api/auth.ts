@@ -33,3 +33,6 @@ export const exportMyDataExcel = () =>
 
 export const deleteAccount = (password: string) =>
     api('/api/auth/me/', { method: 'DELETE', body: { password } })
+
+export const updateMe = (changes: Partial<Pick<User, 'display_name' | 'timezone'>>) =>
+    api<User>('/api/auth/me/', { method: 'PATCH', body: changes })

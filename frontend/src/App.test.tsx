@@ -1,5 +1,5 @@
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -283,6 +283,29 @@ describe('authentication screens', () => {
     await screen.findByRole('heading', { name: 'Today' })
 
     expect(screen.getByRole('button', { name: /^alerts/i })).toBeInTheDocument()
+  })
+
+    it('opens the profile from the avatar and shows the new name after saving', async () => {
+    mockApi({
+      'GET /api/auth/me/': () => jsonResponse(200, USER),
+      ...LOGGED_IN_DAY,
+      'PATCH /api/auth/me/': () => jsonResponse(200, { ...USER, display_name: 'Zed' }),
+    })
+
+    renderApp('/')
+    const user = userEvent.setup()
+
+    const avatar = await screen.findByRole('link', { name: 'Profile' })
+    expect(avatar).toHaveAttribute('href', '/profile')
+    expect(avatar).toHaveTextContent('A')
+
+    await user.click(avatar)
+    const name = await screen.findByLabelText('Display name')
+    await user.clear(name)
+    await user.type(name, 'Zed')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Profile' })).toHaveTextContent('Z'))
   })
 })
 
