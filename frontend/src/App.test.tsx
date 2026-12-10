@@ -221,22 +221,34 @@ describe('authentication screens', () => {
     ).toBeInTheDocument()
   })
 
-  it('logs out and returns to the login page', async () => {
+  it('logs out from Settings > Account and returns to the login page', async () => {
     mockApi({
       'GET /api/auth/me/': () => jsonResponse(200, USER),
+      'GET /api/profiles/': LOGGED_IN_DAY['GET /api/profiles/'],
       'POST /api/auth/logout/': () => jsonResponse(204),
     })
 
-    renderApp('/')
+    renderApp('/settings/account')
     const user = userEvent.setup()
 
-    await user.click(
-      await screen.findByRole('button', { name: /log out/i }),
-    )
+    await user.click(await screen.findByRole('button', { name: /log out/i }))
 
     expect(
       await screen.findByRole('heading', { name: /log in/i }),
     ).toBeInTheDocument()
+  })
+
+  it('has a Settings icon in the top bar and no Log out button', async () => {
+    mockApi({
+      'GET /api/auth/me/': () => jsonResponse(200, USER),
+      ...LOGGED_IN_DAY,
+    })
+
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Today' })
+
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+    expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument()
   })
 
     it('opens the Health hub from the tab bar', async () => {
