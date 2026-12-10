@@ -191,7 +191,7 @@ Decisions are in docs/HANDOFF-v1-1.md. with the same text plus the final sentenc
 
 ## R1. Navigation and Settings refactor
 - [ ] Top bar: app name left; bell (pending care requests and low-supply medications, with a count) and settings icons right
-- [ ] Bottom tabs: Home, Health (Medications, Appointments, and later Measurements and Lab results), History, Profile (care circle and profile)
+- [ ] Bottom tabs: Today, Health (Medications, Appointments, and later Measurements and Lab results), History, Care (care circle)
 - [ ] Settings sections: Profile, Notifications, Appearance, Data, Account (change password, log out, delete account). Log out removed from the navbar
 - [ ] Profile screen: edit display name and timezone (`PATCH /api/auth/me/`); email stays read-only
 - [ ] Update `CONTEXT.md` frontend rules, `App.tsx` routes and tests

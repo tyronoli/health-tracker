@@ -16,6 +16,7 @@ import AppointmentsPage from './pages/AppointmentsPage'
 import SettingsPage from './pages/SettingsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
+import HealthPage from './pages/HealthPage'
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<TodayPage />} />
           <Route path="medications" element={<MedicationsPage />} />
+          <Route path="health" element={<HealthPage />} />
           <Route path="medications/new" element={<NewMedicationPage />} />
           <Route path="medications/:id" element={<MedicationDetailPage />} />
           <Route path="appointments" element={<AppointmentsPage />} />
