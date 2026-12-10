@@ -76,6 +76,8 @@ const PAIRS: [string, string, number][] = [
   ['info-ink', 'info-bg', 4.5],
   ['accent', 'paper', 3], // the accent as a border, ring or icon
   ['accent', 'surface', 3],
+  ['on-alert', 'alert', 4.5], // the number on the bell badge
+  ['alert', 'nav', 3], // the badge against the top bar
 ]
 
 const COMBOS = (['light', 'dark'] as const).flatMap((mode) =>
