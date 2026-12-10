@@ -36,6 +36,9 @@ const LOGGED_IN_DAY = {
       timezone: 'Asia/Manila',
       doses: [],
     }),
+    'GET /api/care-links/?page_size=100': () =>
+    jsonResponse(200, { count: 0, next: null, previous: null, results: [] }),
+  'GET /api/refills/low-supply/?profile=1': () => jsonResponse(200, []),
 }
 
 function renderApp(path: string) {
@@ -268,6 +271,18 @@ describe('authentication screens', () => {
     })
     renderApp('/settings/account')
     expect(await screen.findByRole('heading', { name: 'Account' })).toBeInTheDocument()
+  })
+
+    it('shows the alerts bell in the top bar', async () => {
+    mockApi({
+      'GET /api/auth/me/': () => jsonResponse(200, USER),
+      ...LOGGED_IN_DAY,
+    })
+
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Today' })
+
+    expect(screen.getByRole('button', { name: /^alerts/i })).toBeInTheDocument()
   })
 })
 

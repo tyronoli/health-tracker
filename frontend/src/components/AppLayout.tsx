@@ -2,6 +2,7 @@ import { Link, Outlet } from 'react-router'
 import { ProfileProvider } from '../context/ProfileProvider'
 import TabBar from './TabBar'
 import MedicalNotice from './MedicalNotice'
+import AlertsBell from './AlertsBell'
 
 export default function AppLayout() {
   return (
@@ -10,6 +11,7 @@ export default function AppLayout() {
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <span className="font-display text-lg font-bold">Health Tracker</span>
           <div className="flex items-center gap-2">
+            <AlertsBell />
             <Link
               to="/settings"
               aria-label="Settings"
