@@ -76,7 +76,7 @@ frontend/src/{api,components,context,hooks,lib,pages,theme,test}
 7. Check before every commit (from `frontend/`): `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 8. **Settings and push**: `/settings` is personal (no profile switcher). Switches and selects save on change through `useUpdateNotificationSettings`. Browser push goes through `usePushDevice` (state: `unsupported | needs-install | denied | loading | error | off | on`) and the helpers in `src/lib/push.ts`. Ask for notification permission first, inside the tap, before any network call. A device counts as "on" only when the browser's own subscription endpoint is also in `GET /api/push/subscriptions/`. In tests, fake browser push with `vi.stubGlobal('Notification', …)`, `vi.stubGlobal('PushManager', …)` and `Object.defineProperty(navigator, 'serviceWorker', …)`, and remove `serviceWorker` again in `afterEach` (see `SettingsPage.test.tsx`). Public pages `(/login, /register, /forgot-password, /reset-password)` sit outside RequireAuth, and the reset link in the email must match the `/reset-password?uid=&token=` route.
 
-Navigation is the top bar (name, bell, settings) plus four tabs (Home, Health, History, Profile). Log out lives under Settings > Account.
+Navigation: four bottom tabs (Today, Health, History, Care). Health is a hub (`/health`) that links to Medications and Appointments, and its tab stays active on those routes (`TabBar.tsx`). Care opens the care circle (`/care`). The avatar in the top bar opens Settings. Profile editing, the bell and the final top bar come with R1b to R1e.
 
 ## Workflow
 - One task at a time from `TASK.md`: write the tests first, make them pass, commit, then tick the box.

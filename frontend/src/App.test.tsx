@@ -238,6 +238,16 @@ describe('authentication screens', () => {
       await screen.findByRole('heading', { name: /log in/i }),
     ).toBeInTheDocument()
   })
+
+    it('opens the Health hub from the tab bar', async () => {
+    mockApi({
+      'GET /api/auth/me/': () => jsonResponse(200, USER),
+      ...LOGGED_IN_DAY,
+    })
+    renderApp('/health')
+    expect(await screen.findByRole('heading', { name: 'Health' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Health', current: 'page' })).toBeInTheDocument()
+  })
 })
 
 describe('medical advice notice', () => {

@@ -1,41 +1,33 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
-const TABS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
+const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`)
+
+type Tab = { to: string; label: string; icon: ReactNode; isActive: (pathname: string) => boolean }
+
+const TABS: Tab[] = [
   {
     to: '/',
     label: 'Today',
-    end: true,
+    isActive: (p) => p === '/',
     icon: (
       <>
-        <rect x="3" y="4" width="18" height="17" rx="3" />
-        <path d="M8 2v4M16 2v4M3 10h18" />
+        <path d="M3 11l9-8 9 8" />
+        <path d="M5 10v10h14V10" />
       </>
     ),
   },
   {
-    to: '/medications',
-    label: 'Medications',
-    icon: (
-      <>
-        <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
-        <path d="m8.5 8.5 7 7" />
-      </>
-    ),
-  },
-  {
-    to: '/appointments',
-    label: 'Appointments',
-    icon: (
-      <>
-        <rect x="5" y="4" width="14" height="17" rx="2" />
-        <path d="M9 4V3h6v1M9 13l2 2 4-4" />
-      </>
-    ),
+    to: '/health',
+    label: 'Health',
+    // Medications and appointments live under Health, so the tab stays lit on them.
+    isActive: (p) => under(p, '/health') || under(p, '/medications') || under(p, '/appointments'),
+    icon: <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11Z" />,
   },
   {
     to: '/history',
     label: 'History',
+    isActive: (p) => under(p, '/history'),
     icon: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -43,9 +35,10 @@ const TABS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
       </>
     ),
   },
-  {
+    {
     to: '/care',
     label: 'Care',
+    isActive: (p) => under(p, '/care'),
     icon: (
       <>
         <circle cx="9" cy="8" r="3.5" />
@@ -58,33 +51,35 @@ const TABS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
 ]
 
 export default function TabBar() {
+  const { pathname } = useLocation()
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-nav">
       <ul className="mx-auto flex max-w-3xl">
-        {TABS.map((tab) => (
-          <li key={tab.to} className="flex-1">
-            <NavLink
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) =>
-                `flex h-[76px] flex-col items-center justify-center gap-1 text-[11px] focus-visible:outline-2 focus-visible:outline-accent ${
-                  isActive ? 'font-bold text-accent-ink' : 'font-medium text-muted'
-                }`
-              }
-            >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="h-[22px] w-[22px] fill-none stroke-current stroke-2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+        {TABS.map((tab) => {
+          const active = tab.isActive(pathname)
+          return (
+            <li key={tab.to} className="flex-1">
+              <Link
+                to={tab.to}
+                aria-current={active ? 'page' : undefined}
+                className={`flex h-[76px] flex-col items-center justify-center gap-1 text-[11px] focus-visible:outline-2 focus-visible:outline-accent ${
+                  active ? 'font-bold text-accent-ink' : 'font-medium text-muted'
+                }`}
               >
-                {tab.icon}
-              </svg>
-              {tab.label}
-            </NavLink>
-          </li>
-        ))}
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="h-[22px] w-[22px] fill-none stroke-current stroke-2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {tab.icon}
+                </svg>
+                {tab.label}
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )
