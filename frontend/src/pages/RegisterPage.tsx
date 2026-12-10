@@ -6,9 +6,7 @@ import FormError from '../components/FormError'
 import TextField from '../components/TextField'
 import Button from '../components/Button'
 import { useAuth } from '../context/auth-context'
-
-const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-const zones = Array.from(new Set([browserZone, 'UTC', ...Intl.supportedValuesOf('timeZone')])).sort()
+import { browserZone, zones } from '../lib/timezones'
 
 export default function RegisterPage() {
   const { user, register } = useAuth()

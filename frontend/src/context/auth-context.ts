@@ -6,6 +6,7 @@ export type AuthContextValue = {
     status: 'loading' | 'ready'
     login: (email: string, password: string) => Promise<void>
     register: (input: RegisterInput) => Promise<void>
+    updateProfile: (changes: Partial<Pick<User, 'display_name' | 'timezone'>>) => Promise<void>
     logout: () => Promise<void>
 }
 

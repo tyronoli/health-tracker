@@ -20,6 +20,7 @@ import HealthPage from './pages/HealthPage'
 import NotificationsSettingsPage from './pages/NotificationsSettingsPage'
 import DataSettingsPage from './pages/DataSettingsPage'
 import AccountSettingsPage from './pages/AccountSettingsPage'
+import ProfilePage from './pages/ProfilePage'
 
 export default function App() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="appointments/:id" element={<AppointmentDetailPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="care" element={<CarePage />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/notifications" element={<NotificationsSettingsPage />} />
           <Route path="settings/appearance" element={<AppearancePage />} />

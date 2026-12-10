@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import Card from '../components/Card'
 
 const SECTIONS = [
+  { to: '/profile', title: 'Profile', hint: 'Your name and timezone' },
   { to: '/settings/notifications', title: 'Notifications', hint: 'Reminders, this device and installing the app' },
   { to: '/settings/appearance', title: 'Appearance', hint: 'Light or dark mode and accent colour' },
   { to: '/settings/data', title: 'Data', hint: 'Download a copy of your data' },
