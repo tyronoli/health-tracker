@@ -9,3 +9,4 @@ node_modules/
 backend/venv/
 backend/__pycache__/
 backend/staticfiles/
+backend/private_uploads/

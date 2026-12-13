@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "apps.medications",
     "apps.appointments",
     "apps.reminders",
+    "apps.uploads",
 ]
 
 REST_FRAMEWORK = {
@@ -199,6 +200,11 @@ SITE_URL = os.environ.get("SITE_URL", "http://localhost:5173")
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@localhost")
+
+# --- Uploaded files (private folder: never served from a public URL) ---
+UPLOAD_ROOT = Path(os.environ.get("UPLOAD_ROOT", str(BASE_DIR / "private_uploads")))
+UPLOAD_MAX_BYTES = int(os.environ.get("UPLOAD_MAX_BYTES", str(5 * 1024 * 1024)))  # per file
+UPLOAD_QUOTA_BYTES = int(os.environ.get("UPLOAD_QUOTA_BYTES", str(100 * 1024 * 1024)))  # per person
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases

@@ -134,3 +134,9 @@ def clear_throttle_counters():
 def no_https_redirect_in_tests(settings):
     """Test requests are plain HTTP. Never let a production .env redirect them."""
     settings.SECURE_SSL_REDIRECT = False
+
+
+@pytest.fixture(autouse=True)
+def private_upload_folder(settings, tmp_path):
+    """Uploaded files go to a throwaway folder in every test."""
+    settings.UPLOAD_ROOT = tmp_path / "uploads"
