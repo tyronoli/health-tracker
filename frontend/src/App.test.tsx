@@ -255,9 +255,13 @@ describe('authentication screens', () => {
   })
 
     it('opens the Health hub from the tab bar', async () => {
-    mockApi({
+      mockApi({
       'GET /api/auth/me/': () => jsonResponse(200, USER),
       ...LOGGED_IN_DAY,
+      'GET /api/medications/?profile=1&active=true&page_size=100': () =>
+        jsonResponse(200, { count: 0, next: null, previous: null, results: [] }),
+      'GET /api/appointments/?profile=1&upcoming=true&page_size=100': () =>
+        jsonResponse(200, { count: 0, next: null, previous: null, results: [] }),
     })
     renderApp('/health')
     expect(await screen.findByRole('heading', { name: 'Health' })).toBeInTheDocument()

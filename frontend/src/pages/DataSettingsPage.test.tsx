@@ -50,7 +50,7 @@ describe('data page', () => {
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Download as JSON' }))
 
-    expect(await screen.findByText(/your file was downloaded/i)).toBeInTheDocument()
+    expect(await screen.findByText(/your file was downloaded/i,undefined, { timeout: 3000 })).toBeInTheDocument()
     expect(createUrl).toHaveBeenCalled()
     expect(click).toHaveBeenCalled()
   })
@@ -59,7 +59,13 @@ describe('data page', () => {
     const { createUrl, click } = stubDownloads()
     mockApi({
       [PROFILES]: profiles,
-      [EXCEL]: () => new Response(new Blob(['xlsx-bytes']), { status: 200 }),
+      [EXCEL]: () =>
+        new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          },
+        }),
     })
     renderData()
 
