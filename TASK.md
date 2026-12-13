@@ -239,6 +239,12 @@ Pip is the mascot's name only. The app keeps the working name "Health Tracker" u
 - [ ] `architecture.md`: list the new components and the public icon files
 - **Done when:** the docs match the code.
 
+## R3. Health hub with live status boxes
+- [x] Health page is a grid of boxes with icons: Medications (doses taken today, progress, low-supply tag) and Appointments (next visit), for the viewed profile
+- [x] Empty states for a first-time user, and an error in one box does not affect the other
+- [ ] Each later feature (Measurements, Lab results) adds its own box when built
+- **Done when:** the boxes show the right numbers for the viewed person and update after logging a dose or a refill.
+
 ## V1.1-1. File storage foundation
 - [ ] Upload model with owner, kind, size, content type; images and PDFs only; size limits and a per-person quota
 - [ ] Files served only through an endpoint that checks `can_access_profile`; download endpoint owner-only
