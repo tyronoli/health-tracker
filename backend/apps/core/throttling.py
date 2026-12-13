@@ -82,3 +82,9 @@ class AccountDeleteThrottle(UserRateThrottle):
     """Wrong passwords count too, so a hijacked session can't guess its way to a deletion."""
 
     scope = "account_delete"
+
+
+class UploadThrottle(UserRateThrottle):
+    """One counter per logged-in user, so nobody can fill the disk quickly."""
+
+    scope = "upload"

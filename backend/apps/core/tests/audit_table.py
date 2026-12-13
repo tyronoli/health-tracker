@@ -49,6 +49,10 @@ ENDPOINTS = [
     ("POST", "/api/push/subscriptions/"),
     ("DELETE", "/api/push/subscriptions/{id}/"),
     ("POST", "/api/push/test/"),
+    ("POST", "/api/uploads/"),
+    ("GET", "/api/uploads/{id}/"),
+    ("GET", "/api/uploads/{id}/file/"),
+    ("GET", "/api/uploads/{id}/download/"),
     ("GET", "/api/export/"),
 ]
 

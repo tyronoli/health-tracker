@@ -95,6 +95,7 @@ Over the limit, the API returns `429 rate_limited` with a `Retry-After` header (
 | `POST /api/auth/password/reset/confirm/` | 10 per minute | client IP |
 | `GET /api/export/` | 5 per hour | logged-in user |
 | `DELETE /api/auth/me/` | 5 per hour | logged-in user |
+| `POST /api/uploads/` | 30 per hour | logged-in user |
 
 All other endpoints are not limited.
 
@@ -156,6 +157,10 @@ All other endpoints are not limited.
 | 43 | POST | `/api/push/subscriptions/` | Register this device |
 | 44 | DELETE | `/api/push/subscriptions/{id}/` | Remove a device |
 | 45 | POST | `/api/push/test/` | Send a test notification |
+| 46 | POST | `/api/uploads/` | Upload a file |
+| 47 | GET | `/api/uploads/{id}/` | File details |
+| 48 | GET | `/api/uploads/{id}/file/` | View a file |
+| 49 | GET | `/api/uploads/{id}/download/` | Download a file, owner only |
 
 Not built yet: see section 11.
 
@@ -509,6 +514,26 @@ Body is what the browser's `subscription.toJSON()` gives: `{ "endpoint": "https:
 ### POST `/api/push/test/`
 Sends a test notification to all my devices, even if the push switch is off. `200 {"sent": 2}`. `409 no_subscription` if no device could be reached. `503 push_not_configured` without server keys.
 
+## 8c. Uploads
+
+Images (JPEG, PNG, WebP) and PDF files, up to `UPLOAD_MAX_BYTES` each (default 5 MB), and `UPLOAD_QUOTA_BYTES` per person (default 100 MB). The type is read from the file's first bytes, never from its name or the declared type. Files live in a private folder and are never served from a public URL.
+
+### Upload object
+`{ "id": 3, "owner": 1, "kind": "medicine_image", "original_name": "photo.jpg", "content_type": "image/jpeg", "size": 48213, "created_at": "..." }`
+`kind`: `medicine_image` or `lab_result`. The stored file name is never returned.
+
+### POST `/api/uploads/`
+`multipart/form-data` with `file`, `kind` and optional `profile` (whose upload it is; defaults to me, `edit` access needed for someone else). `201` with the upload object. Errors: `400` for a missing or empty file, a type that is not allowed, a file over the limit, an unknown kind, or a full quota (`fields.file`, `fields.kind`); `403` without `edit` access to `profile`; `415` for a JSON body; `429`.
+
+### GET `/api/uploads/{id}/`
+The upload object. `404` if missing or not visible.
+
+### GET `/api/uploads/{id}/file/`
+The bytes, shown inline, with the detected `Content-Type`, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Allowed for the owner and any caregiver with an active link. The `Accept` header is ignored, so `<img>` tags work.
+
+### GET `/api/uploads/{id}/download/`
+The same bytes as an attachment, **owner only**. `403` for a caregiver (with `view` or `edit`), `404` if not visible. A viewer can still see the file, so this does not stop screenshots.
+
 ---
 
 ## 9. Background jobs (no HTTP)
@@ -544,6 +569,9 @@ In development, emails print in the Celery worker terminal.
 | Create a schedule under mum's medication | 404 | 403 | 201 |
 | Log a dose on mum's schedule | 404 | 403 | 201 |
 | Patch or delete an object, correct a dose, refill | 404 | 403 | 200 / 204 |
+| Upload for mum's profile (profile in body) | 403 | 403 | 201 |
+| View or read details of mum's upload | 404 | 200 | 200 |
+| Download mum's upload | 404 | 403 | 403 |
 
 Other rules:
 - A caller with no link gets the same `404` for a real object and a missing one.

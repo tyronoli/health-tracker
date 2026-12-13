@@ -12,6 +12,9 @@ OPTIONAL = [
     "DJANGO_BEHIND_PROXY",
     "DJANGO_SSL_REDIRECT",
     "DJANGO_HSTS_SECONDS",
+    "UPLOAD_ROOT",
+    "UPLOAD_MAX_BYTES",
+    "UPLOAD_QUOTA_BYTES",
 ]
 
 
@@ -119,3 +122,25 @@ def test_the_https_redirect_can_be_switched_off(monkeypatch):
 
 def test_hsts_can_be_raised_once_https_works(monkeypatch):
     assert load(monkeypatch, DJANGO_HSTS_SECONDS="31536000").SECURE_HSTS_SECONDS == 31536000
+
+
+# ---------- uploaded files ----------
+
+
+def test_upload_settings_have_safe_defaults(monkeypatch):
+    s = load(monkeypatch)
+    assert s.UPLOAD_MAX_BYTES == 5 * 1024 * 1024
+    assert s.UPLOAD_QUOTA_BYTES == 100 * 1024 * 1024
+    assert s.UPLOAD_ROOT.name == "private_uploads"
+    assert not str(s.UPLOAD_ROOT).startswith(str(s.STATIC_ROOT))  # never in a public folder
+
+
+def test_upload_settings_come_from_the_environment(monkeypatch, tmp_path):
+    s = load(
+        monkeypatch,
+        UPLOAD_ROOT=str(tmp_path),
+        UPLOAD_MAX_BYTES="1000",
+        UPLOAD_QUOTA_BYTES="5000",
+    )
+    assert s.UPLOAD_ROOT == tmp_path
+    assert (s.UPLOAD_MAX_BYTES, s.UPLOAD_QUOTA_BYTES) == (1000, 5000)

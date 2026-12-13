@@ -6,18 +6,22 @@ from rest_framework.test import APIClient
 from apps.appointments.models import Appointment
 from apps.care.models import CareLink
 from apps.medications.models import DoseLog, Medication, Schedule
+from apps.uploads import services as upload_services
+from apps.uploads.models import Upload
+from apps.uploads.tests.samples import JPEG
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from .audit_table import ENDPOINTS, PUBLIC
 
 pytestmark = pytest.mark.django_db
 
 
-def call(client, method, path, body=None):
-    """GET has no body; everything else sends JSON."""
+def call(client, method, path, body=None, fmt="json"):
+    """GET has no body; everything else sends JSON (or multipart for file uploads)."""
     send = getattr(client, method.lower())
     if method.upper() == "GET":
         return send(path)
-    return send(path, body, format="json")
+    return send(path, body, format=fmt)
 
 
 # ---------- 1. anonymous callers ----------
@@ -43,6 +47,14 @@ def _dose_body(w):
 
 def _appointment_body(w):
     return {"profile": w["alex"], "title": "Planted", "starts_at": "2026-12-01T03:00:00Z"}
+
+
+def _upload_body(w):
+    return {
+        "profile": w["alex"],
+        "kind": "medicine_image",
+        "file": SimpleUploadedFile("planted.jpg", JPEG),
+    }
 
 
 # (name, method, path with {placeholders}, body or function(world) -> body, expected status)
@@ -79,6 +91,10 @@ CASES = [
         403,
     ),
     ("create an appointment", "post", "/api/appointments/", _appointment_body, 403),
+    ("read upload details", "get", "/api/uploads/{upload}/", None, 404),
+    ("view an upload", "get", "/api/uploads/{upload}/file/", None, 404),
+    ("download an upload", "get", "/api/uploads/{upload}/download/", None, 404),
+    ("upload for someone else", "post", "/api/uploads/", _upload_body, 403),
 ]
 
 
@@ -92,6 +108,9 @@ def world(alex, mum, make_link, make_medication, make_schedule, make_dose_log):
         owner=alex, title="Check-up", starts_at=datetime(2026, 11, 26, 2, 0, tzinfo=UTC)
     )
     link = make_link(alex, mum, status="pending")
+    upload = upload_services.create_upload(
+        alex, "medicine_image", SimpleUploadedFile("a.jpg", JPEG)
+    )
     return {
         "alex": alex.id,
         "med": med.id,
@@ -99,6 +118,7 @@ def world(alex, mum, make_link, make_medication, make_schedule, make_dose_log):
         "log": log.id,
         "appt": appointment.id,
         "link": link.id,
+        "upload": upload.id,
     }
 
 
@@ -112,6 +132,7 @@ def snapshot():
         "logs": list(DoseLog.objects.values_list("id", "status")),
         "appointments": list(Appointment.objects.values_list("id", "title", "status")),
         "links": list(CareLink.objects.values_list("id", "status", "permission")),
+        "uploads": list(Upload.objects.values_list("id", "kind", "size")),
     }
 
 
@@ -122,7 +143,8 @@ def test_a_stranger_is_denied_and_nothing_changes(
     before = snapshot()
     payload = body(world) if callable(body) else body
 
-    resp = call(client_for(stranger), method, path.format(**world), payload)
+    fmt = "multipart" if path == "/api/uploads/" else "json"
+    resp = call(client_for(stranger), method, path.format(**world), payload, fmt)
 
     assert resp.status_code == expected
     assert snapshot() == before
