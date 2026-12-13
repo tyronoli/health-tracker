@@ -518,6 +518,8 @@ Celery beat runs these. They have no endpoints.
 | Task | Every | What it does |
 |---|---|---|
 | `reminders.tasks.send_appointment_reminders` | 60 s | Emails the owner about appointments starting within their lead time. Once per start time (`AppointmentReminder.email_sent_at`). |
+| `reminders.tasks.send_dose_reminders` | 60 s | Emails each owner whose dose time passed within the last 30 minutes and is not logged. One email per owner per run, at most once per dose (`DoseReminder.email_sent_at`). Respects `email_enabled`. Goes to the owner only. |
+| `reminders.tasks.mark_missed_doses` | 300 s | Writes `missed` logs for unlogged doses past the owner's grace period (looks back 3 days). Safe to repeat. Also available as `python manage.py mark_missed_doses [--lookback-days N]`. |
 | `reminders.tasks.send_low_supply_alerts` | 300 s | Emails the owner once per downward crossing of a refill threshold (`LowSupplyAlert.email_sent_at`). |
 | `reminders.tasks.send_dose_push` | 60 s | Web push for due doses. Own marker (`push_sent_at`), independent of email. Respects `push_enabled`. |
 | `reminders.tasks.send_appointment_push` | 60 s | Web push for upcoming appointments. |
@@ -556,8 +558,7 @@ Other rules:
 
 | Planned | Task |
 |---|---|
-| `GET /api/health/` health check | V1-8 |
-| Web push: `GET /api/push/vapid-public-key/`, `POST /api/push/subscriptions/`, `DELETE /api/push/subscriptions/{id}/`, `POST /api/push/test/` | V1-7c |
+| `GET /api/health/` health check | V1.2 |
 | `GET /api/doses/adherence/` (parked), as-needed doses without a schedule (parked) | later |
 | Assistant endpoints (section 12) | V2 |
 

@@ -26,7 +26,7 @@ Not done: the v1.0 release checklist (all checks green, scan git history for sec
 - Labels are computed when displayed, never stored, neutral wording, always attributed ("per AHA guideline, ask your doctor"). BP uses AHA categories; a single reading is labelled "this reading", never a diagnosis; severe range says to retake and contact a clinician. Blood sugar defaults to non-diabetes ranges, with an optional personal target range from the person's doctor. Weight shows change over 7 days. The app gives no medical advice.
 - Graphs: 7 days default, 30 days, custom date range. Report = a print-friendly page saved as PDF from the browser.
 - Lab results: image or PDF attached, viewable in the app.
-- Navigation: tabs Home, Health, History, Profile. Top bar: app name left, bell and settings icons right. The bell shows pending care requests and low-supply medications with a count badge. Log out moves out of the navbar (Settings > Account). Settings sections: Profile, Notifications, Appearance, Data, Account. Profile screen edits display name and timezone. Email change stays blocked. Google login (OAuth) is deferred until after deployment.
+- Navigation: tabs Today, Health, History, Care. Top bar: app name left; bell, settings icon and profile avatar right. The bell shows pending care requests and low-supply medications with a count badge. The avatar opens the Profile page (display name and timezone). Log out is under Settings > Account. Settings sections: Notifications, Appearance, Data, Account.
 - Every new model must be added to accounts/export.py (JSON and Excel) and to account deletion, and links to User with CASCADE. Files on disk are NOT deleted by database cascades, so file cleanup must be built in the storage foundation.
 
 ## Plan, in order

@@ -187,7 +187,7 @@ Done in small pieces, one branch each: 8a audit, 8b JSON errors, 8c notice, 8d r
 ---
 
 # VERSION 1.1: new features requested by the family
-Decisions are in docs/HANDOFF-v1-1.md. with the same text plus the final sentence: R2 (logo and mascot) is frontend only, so that rule does not apply to it.
+Decisions are in docs/HANDOFF-v1-1.md. R2 (logo and mascot) is frontend only, so the export, deletion and audit rules do not apply to it.
 
 ## R1. Navigation and Settings refactor
 - [x] Top bar: app name left; bell (pending care requests and low-supply medications, with a count) and settings icons right

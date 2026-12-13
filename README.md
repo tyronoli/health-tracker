@@ -155,7 +155,7 @@ In development, emails are not delivered. They are printed in the worker termina
 Open **<http://localhost:5173>**. The Vite server forwards `/api` requests to Django, so cookies and CSRF work as they will in production. Other addresses:
 
 - Django admin: <http://localhost:8000/admin/> (log in with the superuser)
-- Stop everything: Ctrl+C in the two server terminals, then `docker compose down` (this keeps your data).
+- Stop everything: Ctrl+C in the server, Vite, worker and beat terminals, then `docker compose down` (this keeps your data).
 
 ## Checks and tests
 
