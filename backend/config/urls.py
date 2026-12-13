@@ -27,6 +27,7 @@ urlpatterns = [
     path("api/", include("apps.medications.urls")),
     path("api/", include("apps.appointments.urls")),
     path("api/", include("apps.reminders.urls")),
+    path("api/", include("apps.uploads.urls")),
     re_path(r"^api/", api_not_found),
 ]
 

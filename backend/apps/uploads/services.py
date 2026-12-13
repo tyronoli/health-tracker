@@ -4,6 +4,7 @@ Views must stay thin (CONTEXT.md rule 1), so everything lives here.
 """
 
 import uuid
+from pathlib import PurePath
 
 from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
@@ -62,3 +63,8 @@ def create_upload(owner: User, kind: str, uploaded: UploadedFile) -> Upload:
         )
         storage.save(stored_name, data)
     return upload
+
+
+def display_name(upload: Upload) -> str:
+    """The name shown on download: what the user called it, but with the real extension."""
+    return PurePath(upload.original_name).stem + validation.EXTENSIONS[upload.content_type]
