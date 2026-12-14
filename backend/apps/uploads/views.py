@@ -63,6 +63,14 @@ class UploadDetailView(APIView):
         upload = readable_upload(cast(User, request.user), pk)
         return Response(UploadSerializer(upload).data)
 
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, pk: int) -> Response:
+        user = cast(User, request.user)
+        upload = readable_upload(user, pk)  # 404 if the caller cannot see it at all
+        check_object_access(user, upload.owner, write=True)  # 403 for a view-only caregiver
+        services.delete_upload(upload)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class ServeUploadView(APIView):
     """Streams the bytes. Base class for viewing and downloading."""

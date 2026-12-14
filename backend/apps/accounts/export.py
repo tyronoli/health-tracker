@@ -9,6 +9,7 @@ from typing import Any
 from apps.appointments.models import Appointment
 from apps.care.models import CareLink
 from apps.medications.models import DoseLog, Medication
+from apps.uploads.models import Upload
 
 from .models import NotificationSettings, User
 
@@ -90,6 +91,17 @@ def build_export(user: User, now: datetime) -> dict[str, Any]:
                 "status": a.status,
             }
             for a in Appointment.objects.filter(owner=user)
+        ],
+        "uploads": [
+            {
+                "id": u.pk,
+                "kind": u.kind,
+                "original_name": u.original_name,
+                "content_type": u.content_type,
+                "size": u.size,
+                "created_at": u.created_at,
+            }
+            for u in Upload.objects.filter(owner=user).order_by("created_at", "id")
         ],
         "care_links": [
             {

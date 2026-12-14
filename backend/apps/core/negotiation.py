@@ -14,9 +14,7 @@ class IgnoreClientContentNegotiation(BaseContentNegotiation):
     renderer is JSON. Used only by views that return a file. Errors are still JSON.
     """
 
-    def select_parser(
-        self, request: Request, parsers: Iterable[BaseParser]
-    ) -> BaseParser | None:
+    def select_parser(self, request: Request, parsers: Iterable[BaseParser]) -> BaseParser | None:
         parser_list = list(parsers)
         return parser_list[0] if parser_list else None
 

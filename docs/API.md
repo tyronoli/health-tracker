@@ -161,6 +161,7 @@ All other endpoints are not limited.
 | 47 | GET | `/api/uploads/{id}/` | File details |
 | 48 | GET | `/api/uploads/{id}/file/` | View a file |
 | 49 | GET | `/api/uploads/{id}/download/` | Download a file, owner only |
+| 50 | DELETE | `/api/uploads/{id}/` | Delete a file |
 
 Not built yet: see section 11.
 
@@ -534,6 +535,8 @@ The bytes, shown inline, with the detected `Content-Type`, `X-Content-Type-Optio
 ### GET `/api/uploads/{id}/download/`
 The same bytes as an attachment, **owner only**. `403` for a caregiver (with `view` or `edit`), `404` if not visible. A viewer can still see the file, so this does not stop screenshots.
 
+### DELETE `/api/uploads/{id}/`
+Removes the upload and its file. Allowed for the owner and for a caregiver with `edit` access. `204`. `403` for a `view` caregiver, `404` if missing or not visible.
 ---
 
 ## 9. Background jobs (no HTTP)
@@ -572,6 +575,7 @@ In development, emails print in the Celery worker terminal.
 | Upload for mum's profile (profile in body) | 403 | 403 | 201 |
 | View or read details of mum's upload | 404 | 200 | 200 |
 | Download mum's upload | 404 | 403 | 403 |
+| Delete mum's upload | 404 | 403 | 204 |
 
 Other rules:
 - A caller with no link gets the same `404` for a real object and a missing one.

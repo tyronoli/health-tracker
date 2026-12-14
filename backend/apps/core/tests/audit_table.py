@@ -53,6 +53,7 @@ ENDPOINTS = [
     ("GET", "/api/uploads/{id}/"),
     ("GET", "/api/uploads/{id}/file/"),
     ("GET", "/api/uploads/{id}/download/"),
+    ("DELETE", "/api/uploads/{id}/"),
     ("GET", "/api/export/"),
 ]
 

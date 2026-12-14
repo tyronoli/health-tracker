@@ -3,12 +3,15 @@ from datetime import UTC, datetime
 from io import BytesIO
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from openpyxl import load_workbook
 from rest_framework.test import APIClient
 
 from apps.appointments.models import Appointment
 from apps.medications.models import DoseLog
 from apps.reminders.models import PushSubscription
+from apps.uploads import services as upload_services
+from apps.uploads.tests.samples import JPEG
 
 pytestmark = pytest.mark.django_db
 
@@ -34,6 +37,7 @@ def test_the_export_has_all_sections_and_is_a_download(client_for, alex):
         "dose_logs",
         "appointments",
         "care_links",
+        "uploads",
     }
     assert body["profile"] == {
         "id": alex.id,
@@ -46,7 +50,7 @@ def test_the_export_has_all_sections_and_is_a_download(client_for, alex):
 
 def test_a_new_user_gets_empty_lists(client_for, alex):
     _, body = export(alex, client_for)
-    for section in ("medications", "dose_logs", "appointments", "care_links"):
+    for section in ("medications", "dose_logs", "appointments", "care_links", "uploads"):
         assert body[section] == []
 
 
@@ -177,6 +181,7 @@ SHEETS = [
     "Dose logs",
     "Appointments",
     "Care links",
+    "Uploads",
 ]
 
 
@@ -307,3 +312,41 @@ def test_both_formats_share_one_rate_limit(client_for, alex):
     for i in range(5):
         assert api.get(XLSX if i % 2 else URL).status_code == 200
     assert api.get(XLSX).status_code == 429
+
+
+def test_uploads_are_listed_as_metadata_only(client_for, alex, mum):
+    mine = upload_services.create_upload(
+        alex, "medicine_image", SimpleUploadedFile("pill.jpg", JPEG)
+    )
+    upload_services.create_upload(mum, "lab_result", SimpleUploadedFile("mums.jpg", JPEG))
+
+    resp, body = export(alex, client_for)
+
+    [u] = body["uploads"]
+    assert u == {
+        "id": mine.id,
+        "kind": "medicine_image",
+        "original_name": "pill.jpg",
+        "content_type": "image/jpeg",
+        "size": len(JPEG),
+        "created_at": u["created_at"],
+    }
+    text = resp.content.decode()
+    assert mine.stored_name not in text
+    assert "mums.jpg" not in text
+
+
+def test_the_uploads_sheet_has_metadata_only(client_for, alex):
+    upload = upload_services.create_upload(
+        alex, "medicine_image", SimpleUploadedFile("pill.jpg", JPEG)
+    )
+
+    wb = workbook(client_for(alex).get(XLSX))
+
+    [row] = table(wb["Uploads"])
+    assert (row["kind"], row["original_name"], row["size"]) == (
+        "medicine_image",
+        "pill.jpg",
+        len(JPEG),
+    )
+    assert upload.stored_name not in all_text(wb)
