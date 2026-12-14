@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 from apps.appointments.models import Appointment
@@ -9,7 +10,6 @@ from apps.medications.models import DoseLog, Medication, Schedule
 from apps.uploads import services as upload_services
 from apps.uploads.models import Upload
 from apps.uploads.tests.samples import JPEG
-from django.core.files.uploadedfile import SimpleUploadedFile
 
 from .audit_table import ENDPOINTS, PUBLIC
 
@@ -94,6 +94,7 @@ CASES = [
     ("read upload details", "get", "/api/uploads/{upload}/", None, 404),
     ("view an upload", "get", "/api/uploads/{upload}/file/", None, 404),
     ("download an upload", "get", "/api/uploads/{upload}/download/", None, 404),
+    ("delete an upload", "delete", "/api/uploads/{upload}/", None, 404),
     ("upload for someone else", "post", "/api/uploads/", _upload_body, 403),
 ]
 

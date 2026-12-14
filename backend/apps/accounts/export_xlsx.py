@@ -62,6 +62,8 @@ APPOINTMENT_COLUMNS = [
 ]
 CARE_LINK_COLUMNS = ["role", "person", "permission", "status", "created_at"]
 
+UPLOAD_COLUMNS = ["id", "kind", "original_name", "content_type", "size", "created_at"]
+
 
 def _plain(value: Any) -> Any:
     """A value Excel can store: UTC text for times, comma lists, no control characters."""
@@ -165,6 +167,13 @@ def build_workbook(data: dict[str, Any]) -> bytes:
         "Care links",
         CARE_LINK_COLUMNS,
         [[link[c] for c in CARE_LINK_COLUMNS] for link in data["care_links"]],
+    )
+
+    _sheet(
+        wb,
+        "Uploads",
+        UPLOAD_COLUMNS,
+        [[u[c] for c in UPLOAD_COLUMNS] for u in data["uploads"]],
     )
 
     buffer = BytesIO()

@@ -68,3 +68,8 @@ def create_upload(owner: User, kind: str, uploaded: UploadedFile) -> Upload:
 def display_name(upload: Upload) -> str:
     """The name shown on download: what the user called it, but with the real extension."""
     return PurePath(upload.original_name).stem + validation.EXTENSIONS[upload.content_type]
+
+
+def delete_upload(upload: Upload) -> None:
+    """Delete the row. The file goes with it (see signals.py)."""
+    upload.delete()
