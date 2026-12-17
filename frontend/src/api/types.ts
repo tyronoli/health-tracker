@@ -143,3 +143,15 @@ export type NotificationSettings = {
   appointment_reminder_minutes: number
   missed_dose_grace_minutes: number
 }
+
+export type UploadKind = 'medicine_image' | 'lab_result'
+
+export type Upload = {
+  id: number
+  owner: number
+  kind: UploadKind
+  original_name: string
+  content_type: string
+  size: number
+  created_at: string
+}
