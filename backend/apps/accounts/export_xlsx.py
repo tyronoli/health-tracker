@@ -60,7 +60,17 @@ APPOINTMENT_COLUMNS = [
     "notes",
     "status",
 ]
-CARE_LINK_COLUMNS = ["role", "person", "permission", "status", "created_at"]
+CARE_LINK_COLUMNS = [
+    "role",
+    "person",
+    "permission",
+    "status",
+    "share_medications",
+    "share_appointments",
+    "share_lab_results",
+    "share_measurements",
+    "created_at",
+]
 
 UPLOAD_COLUMNS = ["id", "kind", "original_name", "content_type", "size", "created_at"]
 

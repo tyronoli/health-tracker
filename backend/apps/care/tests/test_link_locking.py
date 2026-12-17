@@ -113,3 +113,24 @@ def test_every_state_change_locks_the_row(make_link, alex, mum, action, status):
         action(link, alex, mum)
 
     assert any("FOR UPDATE" in q["sql"] for q in queries.captured_queries)
+
+
+def test_changing_switches_locks_the_row(make_link, alex, mum):
+    link = make_link(alex, mum, status="active")
+
+    with CaptureQueriesContext(connection) as queries:
+        services.change_link(link, mum, shares={"share_lab_results": True})
+
+    assert any("FOR UPDATE" in q["sql"] for q in queries.captured_queries)
+
+
+def test_changing_switches_on_a_link_that_was_just_revoked_conflicts(make_link, alex, mum):
+    link = make_link(alex, mum, status="active")
+    stale = stale_copy(link)
+    change_behind_its_back(link, status="revoked")
+
+    with pytest.raises(Conflict):
+        services.change_link(stale, mum, shares={"share_lab_results": True})
+
+    link.refresh_from_db()
+    assert link.share_lab_results is False

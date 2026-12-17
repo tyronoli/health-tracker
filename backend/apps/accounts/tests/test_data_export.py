@@ -350,3 +350,15 @@ def test_the_uploads_sheet_has_metadata_only(client_for, alex):
         len(JPEG),
     )
     assert upload.stored_name not in all_text(wb)
+
+
+def test_care_links_include_the_switches(client_for, make_link, alex, mum):
+    make_link(alex, mum, share_lab_results=True)
+    _, body = export(alex, client_for)
+    [link] = body["care_links"]
+    assert (
+        link["share_medications"],
+        link["share_appointments"],
+        link["share_lab_results"],
+        link["share_measurements"],
+    ) == (True, True, True, False)
