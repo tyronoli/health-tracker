@@ -91,11 +91,32 @@ def revoke(link: CareLink, user: User) -> CareLink:
     return link
 
 
-def change_permission(link: CareLink, user: User, permission: str) -> CareLink:
+def change_link(
+    link: CareLink,
+    user: User,
+    *,
+    permission: str | None = None,
+    shares: dict[str, bool] | None = None,
+) -> CareLink:
+    """The recipient changes the access level and/or the category switches of an active link.
+
+    `shares` maps model field names (share_medications...) to True or False.
+    """
     _require_recipient(link, user)
     with transaction.atomic():
         link = _lock(link)
         _require_status(link, CareLink.Status.ACTIVE)
-        link.permission = permission
-        link.save(update_fields=["permission"])
+        fields: list[str] = []
+        if permission is not None:
+            link.permission = permission
+            fields.append("permission")
+        for name, value in (shares or {}).items():
+            setattr(link, name, value)
+            fields.append(name)
+        if fields:
+            link.save(update_fields=fields)
     return link
+
+
+def change_permission(link: CareLink, user: User, permission: str) -> CareLink:
+    return change_link(link, user, permission=permission)

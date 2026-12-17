@@ -111,6 +111,10 @@ def build_export(user: User, now: datetime) -> dict[str, Any]:
                 ),
                 "permission": link.permission,
                 "status": link.status,
+                "share_medications": link.share_medications,
+                "share_appointments": link.share_appointments,
+                "share_lab_results": link.share_lab_results,
+                "share_measurements": link.share_measurements,
                 "created_at": link.created_at,
             }
             for link in links.select_related("caregiver", "recipient").distinct()

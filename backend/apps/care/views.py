@@ -13,12 +13,12 @@ from apps.accounts.models import User
 from apps.core.throttling import InviteThrottle
 
 from . import services
-from .models import CareLink
+from .models import CareLink, Category
 from .serializers import (
     AcceptSerializer,
     CareLinkSerializer,
     InviteSerializer,
-    PermissionSerializer,
+    LinkChangeSerializer,
 )
 
 INVITE_MESSAGE = "If an account exists for that email, an invitation has been sent."
@@ -73,10 +73,13 @@ class CareLinkViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     def partial_update(self, request: Request, pk: str | None = None) -> Response:
         link = self.get_object()
-        serializer = PermissionSerializer(data=request.data)
+        serializer = LinkChangeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        link = services.change_permission(
-            link, cast(User, request.user), serializer.validated_data["permission"]
+        link = services.change_link(
+            link,
+            cast(User, request.user),
+            permission=serializer.validated_data.get("permission"),
+            shares=serializer.validated_data.get("shares"),
         )
         return Response(CareLinkSerializer(link).data)
 
@@ -101,11 +104,16 @@ class CareLinkViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         return Response(CareLinkSerializer(link).data)
 
 
+def shares_of(link: CareLink) -> dict[str, bool]:
+    return {c.value: getattr(link, f"share_{c.value}") for c in Category}
+
+
 class ProfileListView(APIView):
     """Whose data can I open? Myself, plus everyone who has an active link to me."""
 
     def get(self, request: Request) -> Response:
         user = cast(User, request.user)
+        self_shares = {c.value: True for c in Category}
         profiles = [
             {
                 "user_id": user.id,
@@ -113,6 +121,7 @@ class ProfileListView(APIView):
                 "relationship": "self",
                 "permission": "edit",
                 "timezone": user.timezone,
+                "shares": self_shares,
             }
         ]
         links = (
@@ -127,6 +136,7 @@ class ProfileListView(APIView):
                 "relationship": "recipient",
                 "permission": link.permission,
                 "timezone": link.recipient.timezone,
+                "shares": shares_of(link),
             }
             for link in links
         ]
