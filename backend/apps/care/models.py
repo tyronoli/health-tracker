@@ -3,6 +3,15 @@ from django.db import models
 from django.db.models import F, Q
 
 
+class Category(models.TextChoices):
+    """What a caregiver can be allowed to see. Each has a `share_<value>` switch on CareLink."""
+
+    MEDICATIONS = "medications", "Medications and doses"
+    APPOINTMENTS = "appointments", "Appointments"
+    LAB_RESULTS = "lab_results", "Lab results"
+    MEASUREMENTS = "measurements", "Measurements"
+
+
 class CareLink(models.Model):
     class Permission(models.TextChoices):
         VIEW = "view", "View"
@@ -30,6 +39,10 @@ class CareLink(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
     responded_at = models.DateTimeField(null=True, blank=True)
+    share_medications = models.BooleanField(default=True)
+    share_appointments = models.BooleanField(default=True)
+    share_lab_results = models.BooleanField(default=False)
+    share_measurements = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-created_at"]

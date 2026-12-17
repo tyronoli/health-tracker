@@ -13,6 +13,7 @@ from django.db.models import Sum
 from rest_framework.exceptions import ValidationError
 
 from apps.accounts.models import User
+from apps.care.models import Category
 
 from . import storage, validation
 from .models import Upload
@@ -73,3 +74,18 @@ def display_name(upload: Upload) -> str:
 def delete_upload(upload: Upload) -> None:
     """Delete the row. The file goes with it (see signals.py)."""
     upload.delete()
+
+
+# Which sharing switch decides who may see each kind of file.
+KIND_CATEGORY: dict[str, Category] = {
+    Upload.Kind.MEDICINE_IMAGE.value: Category.MEDICATIONS,
+    Upload.Kind.LAB_RESULT.value: Category.LAB_RESULTS,
+}
+
+
+def category_for_kind(kind: object) -> Category | None:
+    return KIND_CATEGORY.get(kind) if isinstance(kind, str) else None
+
+
+def category_of(upload: Upload) -> Category:
+    return KIND_CATEGORY[upload.kind]

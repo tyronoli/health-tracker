@@ -30,11 +30,15 @@ def stranger(make_user):
 
 @pytest.fixture
 def make_link(db):
-    def _make(caregiver, recipient, status="active", permission="view"):
+    def _make(caregiver, recipient, status="active", permission="view", **extra):
         from apps.care.models import CareLink
 
         return CareLink.objects.create(
-            caregiver=caregiver, recipient=recipient, status=status, permission=permission
+            caregiver=caregiver,
+            recipient=recipient,
+            status=status,
+            permission=permission,
+            **extra,
         )
 
     return _make
