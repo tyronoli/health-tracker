@@ -90,8 +90,10 @@ export async function api<T = void>(path: string, options: RequestOptions = {}):
     const method = (options.method ?? 'GET').toUpperCase()
     const headers: Record<string, string> = { Accept: 'application/json' }
 
-    let body: string | undefined
-    if (options.body !== undefined) {
+    let body: string | FormData | undefined
+    if (options.body instanceof FormData) {
+        body = options.body
+    } else if (options.body !== undefined) {
         headers['Content-Type'] = 'application/json'
         body = JSON.stringify(options.body)
     }
