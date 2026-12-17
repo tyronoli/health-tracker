@@ -6,7 +6,7 @@ from django.http.response import HttpResponseBase
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -33,7 +33,7 @@ def readable_upload(user: User, pk: int) -> Upload:
     upload = Upload.objects.select_related("owner").filter(pk=pk).first()
     if upload is None:
         raise NotFound()
-    check_object_access(user, upload.owner)
+    check_object_access(user, upload.owner, category=services.category_of(upload))
     return upload
 
 
@@ -48,7 +48,13 @@ class UploadCreateView(APIView):
         user = cast(User, request.user)
         # Access first, then the body (CONTEXT.md rule 3). The owner comes from the profile.
         profile_id = request.data.get("profile") if isinstance(request.data, dict) else None
-        owner = get_target_profile(user, profile_id, write=True)
+        kind = request.data.get("kind") if isinstance(request.data, dict) else None
+        category = services.category_for_kind(kind)
+
+        if category is None:
+            raise ValidationError({"kind": ["Not a valid kind."]})
+
+        owner = get_target_profile(user, profile_id, write=True, category=category)
         serializer = UploadInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         upload = services.create_upload(
@@ -67,7 +73,7 @@ class UploadDetailView(APIView):
     def delete(self, request: Request, pk: int) -> Response:
         user = cast(User, request.user)
         upload = readable_upload(user, pk)  # 404 if the caller cannot see it at all
-        check_object_access(user, upload.owner, write=True)  # 403 for a view-only caregiver
+        check_object_access(user, upload.owner, write=True, category=services.category_of(upload))
         services.delete_upload(upload)
         return Response(status=status.HTTP_204_NO_CONTENT)
 

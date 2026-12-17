@@ -11,6 +11,7 @@ from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.care.models import Category
 from apps.care.permissions import check_object_access, get_target_profile
 
 from . import doses, refills, scheduling
@@ -35,7 +36,9 @@ class MedicationViewSet(viewsets.ModelViewSet):
         if self.action != "list":
             return Medication.objects.none()
         user = cast(User, self.request.user)
-        profile = get_target_profile(user, self.request.query_params.get("profile"))
+        profile = get_target_profile(
+            user, self.request.query_params.get("profile"), category=Category.MEDICATIONS
+        )
         queryset = (
             Medication.objects.filter(owner=profile)
             .select_related("owner")
@@ -60,13 +63,15 @@ class MedicationViewSet(viewsets.ModelViewSet):
         if medication is None:
             raise NotFound()  # same answer as "exists but isn't yours"
         write = self.request.method not in SAFE_METHODS
-        check_object_access(user, medication.owner, write=write)
+        check_object_access(user, medication.owner, write=write, category=Category.MEDICATIONS)
         return medication
 
     def create(self, request: Request) -> Response:
         user = cast(User, request.user)
         profile_id = request.data.get("profile") if isinstance(request.data, dict) else None
-        owner = get_target_profile(user, profile_id, write=True)  # check access first
+        owner = get_target_profile(
+            user, profile_id, write=True, category=Category.MEDICATIONS
+        )  # check access first
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save(owner=owner)
@@ -128,7 +133,9 @@ class ScheduleViewSet(mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewset
         )
         if schedule is None:
             raise NotFound()
-        check_object_access(user, schedule.medication.owner, write=True)  # every route here writes
+        check_object_access(
+            user, schedule.medication.owner, write=True, category=Category.MEDICATIONS
+        )  # every route here writes
         return schedule
 
     def perform_update(self, serializer: BaseSerializer[Any]) -> None:
@@ -154,7 +161,9 @@ class DoseViewSet(viewsets.GenericViewSet):
 
     def list(self, request: Request) -> Response:
         user = cast(User, request.user)
-        profile = get_target_profile(user, request.query_params.get("profile"))
+        profile = get_target_profile(
+            user, request.query_params.get("profile"), category=Category.MEDICATIONS
+        )
         queryset = doses.history(profile, request.query_params)
         page = self.paginate_queryset(queryset)
         return self.get_paginated_response(DoseLogSerializer(page, many=True).data)
@@ -162,7 +171,9 @@ class DoseViewSet(viewsets.GenericViewSet):
     @action(detail=False, methods=["get"])
     def today(self, request: Request) -> Response:
         user = cast(User, request.user)
-        profile = get_target_profile(user, request.query_params.get("profile"))
+        profile = get_target_profile(
+            user, request.query_params.get("profile"), category=Category.MEDICATIONS
+        )
         return Response(doses.todays_doses(profile, scheduling.current_time()))
 
     def create(self, request: Request) -> Response:
@@ -177,7 +188,9 @@ class DoseViewSet(viewsets.GenericViewSet):
         if schedule is None:
             raise NotFound()
         # The owner comes from the schedule itself, never from a request field.
-        check_object_access(user, schedule.medication.owner, write=True)
+        check_object_access(
+            user, schedule.medication.owner, write=True, category=Category.MEDICATIONS
+        )
 
         log = doses.log_dose(
             schedule,
@@ -196,7 +209,7 @@ class DoseViewSet(viewsets.GenericViewSet):
         )
         if log is None:
             raise NotFound()
-        check_object_access(user, log.medication.owner, write=True)
+        check_object_access(user, log.medication.owner, write=True, category=Category.MEDICATIONS)
 
         serializer = DoseUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -212,7 +225,9 @@ class DoseViewSet(viewsets.GenericViewSet):
 class LowSupplyView(APIView):
     def get(self, request: Request) -> Response:
         user = cast(User, request.user)
-        profile = get_target_profile(user, request.query_params.get("profile"))
+        profile = get_target_profile(
+            user, request.query_params.get("profile"), category=Category.MEDICATIONS
+        )
         medications = (
             Medication.objects.filter(
                 owner=profile, active=True, pills_remaining__lte=F("refill_threshold")

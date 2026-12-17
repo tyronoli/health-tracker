@@ -8,6 +8,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts.models import User
+from apps.care.models import Category
 from apps.care.permissions import check_object_access, get_target_profile
 
 from . import services
@@ -25,7 +26,9 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         if self.action != "list":
             return Appointment.objects.none()
         user = cast(User, self.request.user)
-        owner = get_target_profile(user, self.request.query_params.get("profile"))
+        owner = get_target_profile(
+            user, self.request.query_params.get("profile"), category=Category.APPOINTMENTS
+        )
         return services.filter_appointments(
             owner, self.request.query_params, services.current_time()
         )
@@ -38,13 +41,15 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         if appointment is None:
             raise NotFound()  # same answer as "exists but isn't yours"
         write = self.request.method not in SAFE_METHODS
-        check_object_access(user, appointment.owner, write=write)
+        check_object_access(user, appointment.owner, write=write, category=Category.APPOINTMENTS)
         return appointment
 
     def create(self, request: Request) -> Response:
         user = cast(User, request.user)
         profile_id = request.data.get("profile") if isinstance(request.data, dict) else None
-        owner = get_target_profile(user, profile_id, write=True)  # check access first
+        owner = get_target_profile(
+            user, profile_id, write=True, category=Category.APPOINTMENTS
+        )  # check access first
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save(owner=owner)
